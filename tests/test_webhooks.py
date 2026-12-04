@@ -116,6 +116,8 @@ def test_narrows_the_event_data_by_type() -> None:
             return event["data"]["reason"]
         if event["type"] == "contact.created":
             return event["data"]["contact_id"]
+        if event["type"] == "email.received":
+            return event["data"]["message_id"]
 
         return None
 
@@ -132,7 +134,33 @@ def test_narrows_the_event_data_by_type() -> None:
         },
     }
 
+    received_event: WebhookEvent = {
+        "id": "evt_2",
+        "created_at": "2026-11-20T09:14:02Z",
+        "type": "email.received",
+        "data": {
+            "message_id": "msg_1",
+            "inbox_id": "inb_1",
+            "thread_id": None,
+            "from": "Riti Shah <riti@example.com>",
+            "to": ["support@inbound.acme.dev"],
+            "cc": [],
+            "recipient": "support@inbound.acme.dev",
+            "subject": "Order 4821",
+            "message_header_id": None,
+            "in_reply_to": None,
+            "received_at": "2026-11-20T09:14:02Z",
+            "status": "delivered",
+            "tags": [],
+            "attachments": [],
+            "authentication": {"spf": "pass", "dkim": "pass", "dmarc": None},
+            "spam": "pass",
+            "virus": None,
+        },
+    }
+
     assert read_detail(failed_event) == "Bad"
+    assert read_detail(received_event) == "msg_1"
 
 
 def test_async_client_verifies_without_awaiting(now: None) -> None:

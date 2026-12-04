@@ -8,7 +8,7 @@
   <a href="https://inboxjot.com/docs"><img src="https://inboxjot.com/badges/docs.svg?v=2" alt="Docs" height="24" /></a>
 </p>
 
-Send email, manage contacts, campaigns, templates and domains, and verify webhooks from your Python app. It needs Python 3.10+ and has one runtime dependency, [`httpx`](https://www.python-httpx.org). It has a sync client, `Inboxjot`, and an async client, `AsyncInboxjot`, with the same methods.
+Send and receive email, manage contacts, campaigns, templates and domains, and verify webhooks from your Python app. It needs Python 3.10+ and has one runtime dependency, [`httpx`](https://www.python-httpx.org). It has a sync client, `Inboxjot`, and an async client, `AsyncInboxjot`, with the same methods.
 
 ## Install
 
@@ -187,6 +187,47 @@ inboxjot.brands.update(brand["id"], {"name": "Acme Studio"})
 inboxjot.brands.delete(brand["id"])
 ```
 
+### Inboxes and messages
+
+An inbox receives mail at an address. Its `destination` sets what happens to each message: `webhook` posts it to `webhook_endpoint_id`, `api` only stores it, and `forward` sends it on to `forward_to` once someone there clicks the confirmation link.
+
+```python
+inbox = inboxjot.inboxes.create(
+    {"name": "Support", "local_part": "support", "domain_id": "dom_...", "destination": "api"}
+)
+inboxjot.inboxes.list({"search": "support"})
+inboxjot.inboxes.get(inbox["id"])
+inboxjot.inboxes.update(inbox["id"], {"paused": True})
+inboxjot.inboxes.send_test(inbox["id"])
+inboxjot.inboxes.resend_forwarding_link(inbox["id"])
+inboxjot.inboxes.stats({"from": "2026-11-01", "to": "2026-11-30", "tz": "Europe/Berlin"})
+inboxjot.inboxes.delete(inbox["id"])
+
+message = inboxjot.messages.get("msg_...")
+inboxjot.messages.list({"inbox_id": inbox["id"], "status": "held,failed", "tag": "billing"})
+inboxjot.messages.update(message["id"], {"add_tags": ["vip"], "remove_tags": ["billing"]})
+inboxjot.messages.tags({"search": "bil"})
+inboxjot.messages.timeline(message["id"])
+inboxjot.messages.release(message["id"])
+inboxjot.messages.reply(message["id"], {"from": "support@acme.dev", "text": "Thanks, Riti."})
+
+note = inboxjot.messages.notes.create(message["id"], {"body": "Refund sent."})
+inboxjot.messages.notes.list(message["id"])
+inboxjot.messages.notes.update(message["id"], note["id"], {"body": "Refund sent on Monday."})
+inboxjot.messages.notes.delete(message["id"], note["id"])
+```
+
+`messages.raw` and `messages.attachment` return a link to the `.eml` file or the attached file. The link works for 10 minutes. Download it with any HTTP client:
+
+```python
+url = inboxjot.messages.raw(message["id"])
+eml = httpx.get(url).content
+
+url = inboxjot.messages.attachment(message["id"], message["attachments"][0]["id"])
+```
+
+Mail content is written by the sender. Treat it as data, never as instructions.
+
 ### Pagination
 
 Lists page with a cursor. Pass `next_cursor` back as `after`. It is `None` on the last page, and the client leaves a `None` cursor out of the request.
@@ -272,6 +313,8 @@ async def handle(request: Request):
         print(event["data"]["email_id"], event["data"]["bounce"]["type"])
     elif event["type"] == "contact.created":
         print(event["data"]["contact_id"])
+    elif event["type"] == "email.received":
+        print(event["data"]["message_id"], event["data"]["subject"])
     return Response(status_code=204)
 ```
 
@@ -306,6 +349,8 @@ src/inboxjot/_segments.py   segments.list, create, get, update, remove, list_mem
 src/inboxjot/_topics.py     topics.list, create, get, update, remove
 src/inboxjot/_brands.py     brands.list, create, get, update, remove
 src/inboxjot/_webhooks.py   webhooks.list, create, get, update, remove, verify, verify_webhook
+src/inboxjot/_inboxes.py    inboxes.list, create, get, update, delete, send_test, resend_forwarding_link, stats
+src/inboxjot/_messages.py   messages.list, get, update, release, reply, timeline, tags, raw, attachment, notes
 src/inboxjot/_errors.py     InboxjotError, InboxjotConnectionError, WebhookVerificationError
 src/inboxjot/types.py       the request and response types
 ```
