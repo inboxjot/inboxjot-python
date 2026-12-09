@@ -16,6 +16,8 @@ from ._emails import AsyncEmails, Emails
 from ._errors import InboxjotConnectionError, InboxjotError, read_error
 from ._events import AsyncEvents, Events
 from ._images import AsyncImages, Images
+from ._inboxes import AsyncInboxes, Inboxes
+from ._messages import AsyncMessages, Messages
 from ._segments import AsyncSegments, Segments
 from ._templates import AsyncTemplates, Templates
 from ._topics import AsyncTopics, Topics
@@ -149,6 +151,8 @@ class Inboxjot(_BaseClient):
         self.topics = Topics(self)
         self.brands = Brands(self)
         self.webhooks = Webhooks(self)
+        self.inboxes = Inboxes(self)
+        self.messages = Messages(self)
 
     def request(
         self,
@@ -160,6 +164,7 @@ class Inboxjot(_BaseClient):
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
+        redirect: bool = False,
     ) -> Any:
         headers = self._build_headers(idempotency_key)
         timeout = self.timeout if timeout is None else timeout
@@ -176,11 +181,14 @@ class Inboxjot(_BaseClient):
                     json=body,
                     params=_to_query(params),
                     timeout=timeout,
+                    follow_redirects=False if redirect else httpx.USE_CLIENT_DEFAULT,
                 )
             except httpx.TransportError as cause:
                 error: InboxjotError | InboxjotConnectionError = _to_error(cause, timeout)
                 error.__cause__ = cause
             else:
+                if redirect and response.is_redirect:
+                    return {"url": response.headers["location"]}
                 if response.is_success:
                     return response.json()
 
@@ -240,6 +248,8 @@ class AsyncInboxjot(_BaseClient):
         self.topics = AsyncTopics(self)
         self.brands = AsyncBrands(self)
         self.webhooks = AsyncWebhooks(self)
+        self.inboxes = AsyncInboxes(self)
+        self.messages = AsyncMessages(self)
 
     async def request(
         self,
@@ -251,6 +261,7 @@ class AsyncInboxjot(_BaseClient):
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
+        redirect: bool = False,
     ) -> Any:
         headers = self._build_headers(idempotency_key)
         timeout = self.timeout if timeout is None else timeout
@@ -267,11 +278,14 @@ class AsyncInboxjot(_BaseClient):
                     json=body,
                     params=_to_query(params),
                     timeout=timeout,
+                    follow_redirects=False if redirect else httpx.USE_CLIENT_DEFAULT,
                 )
             except httpx.TransportError as cause:
                 error: InboxjotError | InboxjotConnectionError = _to_error(cause, timeout)
                 error.__cause__ = cause
             else:
+                if redirect and response.is_redirect:
+                    return {"url": response.headers["location"]}
                 if response.is_success:
                     return response.json()
 

@@ -81,6 +81,30 @@ SegmentOperator = Literal[
 ]
 TopicVisibility = Literal["public", "private"]
 EndpointStatus = Literal["enabled", "disabled"]
+InboxDestination = Literal["webhook", "api", "forward"]
+InboxForwardStatus = Literal["awaiting_approval", "pending", "confirmed"]
+InboxStatus = Literal["receiving", "paused", "pending"]
+InboundMessageStatus = Literal[
+    "stored", "delivered", "retrying", "failed", "held", "rejected", "paused", "waiting"
+]
+InboundStatusReason = Literal[
+    "spam",
+    "virus",
+    "too_large",
+    "too_many_attachments",
+    "too_large_to_forward",
+    "forward_loop",
+    "no_sending_domain",
+    "send_limit",
+    "forward_blocked",
+    "endpoint_removed",
+]
+InboundStatus = Literal["stored", "delivered", "retrying", "failed", "held", "rejected"]
+InboundVerdict = Literal["pass", "fail", "gray", "processing_failed"]
+InboundDeliveryStatus = Literal["succeeded", "retrying", "failed"]
+InboundThreadEventKind = Literal[
+    "message_written", "message_replied", "reply_sent", "message_fetched", "webhook_delivery"
+]
 
 ErrorName = Literal[
     "validation_error",
@@ -480,6 +504,50 @@ class ContactEvent(_WebhookEventBase):
     data: ContactEventData
 
 
+class InboundAttachmentData(TypedDict):
+    id: str
+    filename: str
+    content_type: str
+    size: int
+    content_id: str | None
+    disposition: str | None
+
+
+class InboundAuthenticationData(TypedDict):
+    spf: InboundVerdict | None
+    dkim: InboundVerdict | None
+    dmarc: InboundVerdict | None
+
+
+InboundEmailData = TypedDict(
+    "InboundEmailData",
+    {
+        "message_id": str,
+        "inbox_id": str | None,
+        "thread_id": str | None,
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "recipient": str,
+        "subject": str,
+        "message_header_id": str | None,
+        "in_reply_to": str | None,
+        "received_at": str,
+        "status": InboundStatus,
+        "tags": list[str],
+        "attachments": list[InboundAttachmentData],
+        "authentication": InboundAuthenticationData,
+        "spam": InboundVerdict | None,
+        "virus": InboundVerdict | None,
+    },
+)
+
+
+class InboundEmailEvent(_WebhookEventBase):
+    type: Literal["email.received", "email.held"]
+    data: InboundEmailData
+
+
 WebhookEvent = (
     EmailEvent
     | EmailOpenedEvent
@@ -488,6 +556,7 @@ WebhookEvent = (
     | EmailComplainedEvent
     | EmailFailedEvent
     | ContactEvent
+    | InboundEmailEvent
 )
 WebhookEventType = Literal[
     "email.sent",
@@ -503,6 +572,8 @@ WebhookEventType = Literal[
     "contact.created",
     "contact.updated",
     "contact.deleted",
+    "email.received",
+    "email.held",
 ]
 
 
@@ -1183,3 +1254,298 @@ class CreateBrandOptions(TypedDict):
 
 UpdateBrandOptions = CreateBrandOptions
 DeleteBrandResponse = StatusOk
+
+
+class ListInboxesOptions(TypedDict, total=False):
+    search: str
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class InboxWebhookEndpoint(TypedDict):
+    id: str
+    name: str | None
+    url: str | None
+
+
+InboxForwardApprover = Named
+InboxPausedBy = Named
+
+
+class InboxStats(TypedDict):
+    received: int
+    failed: int
+    held: int
+    last_message_at: str | None
+    received_last_day: int
+    delivered_last_day: int
+    spam_last_day: int
+    avg_delivery_ms: int | None
+
+
+class Inbox(TypedDict):
+    id: str
+    name: str
+    local_part: str
+    domain_id: str | None
+    address: str
+    host: str
+    destination: InboxDestination
+    webhook_endpoint: InboxWebhookEndpoint | None
+    forward_to: str | None
+    forward_status: InboxForwardStatus | None
+    forward_approver: InboxForwardApprover | None
+    status: InboxStatus
+    paused_at: str | None
+    paused_by: InboxPausedBy | None
+    stats: InboxStats
+    created_at: str
+    updated_at: str
+
+
+class InboxPage(TypedDict):
+    data: list[Inbox]
+    total: int
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+class _InboxFields(TypedDict, total=False):
+    domain_id: str | None
+    webhook_endpoint_id: str | None
+    forward_to: str | None
+
+
+class CreateInboxOptions(_InboxFields):
+    name: str
+    local_part: str
+    destination: InboxDestination
+
+
+class UpdateInboxOptions(_InboxFields, total=False):
+    name: str | None
+    local_part: str | None
+    destination: InboxDestination | None
+    paused: bool | None
+
+
+DeleteInboxResponse = StatusOk
+SendInboxTestResponse = StatusOk
+
+_InboundStatsRange = TypedDict("_InboundStatsRange", {"from": str, "to": str})
+
+
+class InboundStatsOptions(_InboundStatsRange, total=False):
+    tz: str
+    inbox_id: str
+    compare: bool
+
+
+class InboundStatTotals(TypedDict):
+    received: int
+    delivered: int
+    webhook: int
+    api: int
+    forwarded: int
+    spam: int
+    virus: int
+    auth_failed: int
+    failed: int
+    rejected: int
+    active_inboxes: int
+
+
+class InboundDailyStat(InboundStatTotals):
+    day: str
+
+
+class InboundPreviousStats(_InboundStatsRange):
+    stats: list[InboundDailyStat]
+    total: InboundStatTotals
+
+
+class InboundStatsReport(InboundPreviousStats):
+    tz: str
+    previous: InboundPreviousStats | None
+    refreshed_at: str
+
+
+class ListMessagesOptions(TypedDict, total=False):
+    status: str
+    inbox_id: str
+    search: str
+    tag: str
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class InboundSender(TypedDict):
+    email: str
+    name: str | None
+
+
+InboundMessage = TypedDict(
+    "InboundMessage",
+    {
+        "id": str,
+        "inbox_id": str | None,
+        "inbox_name": str | None,
+        "recipient": str,
+        "from": InboundSender,
+        "subject": str,
+        "preview": str,
+        "status": InboundMessageStatus,
+        "status_reason": InboundStatusReason | None,
+        "tags": list[str],
+        "thread_id": str | None,
+        "attachment_count": int,
+        "size": int,
+        "received_at": str,
+    },
+)
+
+
+class InboundMessagePage(TypedDict):
+    data: list[InboundMessage]
+    total: int
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+class InboundHeader(TypedDict):
+    name: str
+    value: str
+
+
+InboundAuthentication = InboundAuthenticationData
+
+
+class InboundAttachment(InboundAttachmentData):
+    blocked: bool
+
+
+class InboundDelivery(TypedDict):
+    endpoint_id: str
+    endpoint_name: str | None
+    url: str | None
+    status: InboundDeliveryStatus
+    response_status: int | None
+    duration_ms: int | None
+    attempts: int
+    next_attempt_at: str | None
+    last_attempt_at: str | None
+
+
+class InboundForward(TypedDict):
+    email_id: str
+    to: str | None
+    sent_at: str | None
+
+
+class InboundMessageDetail(InboundMessage):
+    to: list[str]
+    cc: list[str]
+    reply_to: list[str]
+    message_id: str | None
+    in_reply_to: str | None
+    references: list[str]
+    text: str | None
+    html: str | None
+    reply_text: str | None
+    headers: list[InboundHeader]
+    authentication: InboundAuthentication
+    spam: InboundVerdict | None
+    virus: InboundVerdict | None
+    attachments: list[InboundAttachment]
+    deliveries: list[InboundDelivery]
+    forward: InboundForward | None
+    previous_id: str | None
+    next_id: str | None
+
+
+class UpdateMessageOptions(TypedDict, total=False):
+    add_tags: list[str]
+    remove_tags: list[str]
+
+
+_ReplyMessageRequired = TypedDict("_ReplyMessageRequired", {"from": str})
+
+
+class ReplyMessageOptions(_ReplyMessageRequired, total=False):
+    text: str | None
+    html: str | None
+    reply_all: bool
+
+
+ReplyMessageResponse = SendEmailResponse
+
+
+class InboundThreadEvent(TypedDict):
+    kind: InboundThreadEventKind
+    at: str
+    message_id: str | None
+    email_id: str | None
+    name: str | None
+    address: str | None
+    recipient: str | None
+    text: str | None
+    attachments: list[str]
+    status: str | None
+    source: str | None
+
+
+class InboundThreadTimeline(TypedDict):
+    data: list[InboundThreadEvent]
+
+
+class ListMessageTagsOptions(TypedDict, total=False):
+    search: str
+
+
+class DownloadLink(TypedDict):
+    url: str
+
+
+class InboundTagList(TypedDict):
+    data: list[str]
+
+
+class ListNotesOptions(TypedDict, total=False):
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class InboundNoteAuthor(TypedDict):
+    id: str
+    name: str
+    email: str
+
+
+InboundNoteKey = Named
+
+
+class InboundNote(TypedDict):
+    id: str
+    body: str
+    author: InboundNoteAuthor | None
+    api_key: InboundNoteKey | None
+    created_at: str
+    updated_at: str
+
+
+class InboundNotePage(TypedDict):
+    data: list[InboundNote]
+    total: int
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+class CreateNoteOptions(TypedDict):
+    body: str
+
+
+UpdateNoteOptions = CreateNoteOptions
+DeleteNoteResponse = StatusOk
