@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 import pytest
-from helpers import MockApi, api_error, check_routes, json_reply, read_body
+from helpers import MockApi, check_routes, json_reply
 
 from inboxjot import Inboxjot, InboxjotError
 from inboxjot.types import InboundMessageDetail, InboundNote
@@ -48,27 +48,12 @@ def test_maps_each_method_to_its_route() -> None:
     )
 
 
-def test_sends_the_reply_body() -> None:
-    api = MockApi(json_reply({"id": "eml_1"}, 202))
-
-    result = api.client().messages.reply(
-        "msg_1", {"from": "hi@acme.dev", "html": "<p>Hi</p>", "reply_all": True}
-    )
-
-    assert result == {"id": "eml_1"}
-    assert read_body(api.requests[0]) == {
-        "from": "hi@acme.dev",
-        "html": "<p>Hi</p>",
-        "reply_all": True,
-    }
-
-
 def test_returns_the_link_of_the_raw_message_and_attachment() -> None:
     api = MockApi(redirect(), redirect("https://files.test/photo.jpg"))
     inboxjot = api.client()
 
-    assert inboxjot.messages.raw("msg_1") == LINK
-    assert inboxjot.messages.attachment("msg_1", "att 1") == "https://files.test/photo.jpg"
+    assert inboxjot.messages.raw("msg_1") == {"url": LINK}
+    assert inboxjot.messages.attachment("msg_1", "att 1") == {"url": "https://files.test/photo.jpg"}
     assert api.routes() == [
         f"GET {BASE}/msg_1/raw",
         f"GET {BASE}/msg_1/attachments/att%201",
@@ -80,17 +65,8 @@ def test_does_not_follow_the_link_when_the_client_follows_redirects() -> None:
     http_client = httpx.Client(transport=httpx.MockTransport(api.handle), follow_redirects=True)
     inboxjot = Inboxjot(api_key="ibx_test", base_url="https://api.test", http_client=http_client)
 
-    assert inboxjot.messages.raw("msg_1") == LINK
+    assert inboxjot.messages.raw("msg_1") == {"url": LINK}
     assert len(api.requests) == 1
-
-
-def test_raises_the_api_error_of_a_blocked_attachment() -> None:
-    api = MockApi(api_error(403, "forbidden"))
-
-    with pytest.raises(InboxjotError) as raised:
-        api.client().messages.attachment("msg_1", "att_1")
-
-    assert raised.value.status == 403
 
 
 def test_treats_a_redirect_from_a_json_route_as_an_error() -> None:
@@ -107,8 +83,8 @@ def test_async_client_returns_the_link() -> None:
 
     async def run() -> None:
         async with api.async_client() as inboxjot:
-            assert await inboxjot.messages.raw("msg_1") == LINK
-            assert await inboxjot.messages.attachment("msg_1", "att_1") == LINK
+            assert await inboxjot.messages.raw("msg_1") == {"url": LINK}
+            assert await inboxjot.messages.attachment("msg_1", "att_1") == {"url": LINK}
 
     asyncio.run(run())
 

@@ -1269,14 +1269,8 @@ class InboxWebhookEndpoint(TypedDict):
     url: str | None
 
 
-class InboxForwardApprover(TypedDict):
-    id: str
-    name: str
-
-
-class InboxPausedBy(TypedDict):
-    id: str
-    name: str
+InboxForwardApprover = Named
+InboxPausedBy = Named
 
 
 class InboxStats(TypedDict):
@@ -1425,19 +1419,10 @@ class InboundHeader(TypedDict):
     value: str
 
 
-class InboundAuthentication(TypedDict):
-    spf: InboundVerdict | None
-    dkim: InboundVerdict | None
-    dmarc: InboundVerdict | None
+InboundAuthentication = InboundAuthenticationData
 
 
-class InboundAttachment(TypedDict):
-    id: str
-    filename: str
-    content_type: str
-    size: int
-    content_id: str | None
-    disposition: str | None
+class InboundAttachment(InboundAttachmentData):
     blocked: bool
 
 
@@ -1494,8 +1479,7 @@ class ReplyMessageOptions(_ReplyMessageRequired, total=False):
     reply_all: bool
 
 
-class ReplyMessageResponse(TypedDict):
-    id: str
+ReplyMessageResponse = SendEmailResponse
 
 
 class InboundThreadEvent(TypedDict):
@@ -1520,6 +1504,10 @@ class ListMessageTagsOptions(TypedDict, total=False):
     search: str
 
 
+class DownloadLink(TypedDict):
+    url: str
+
+
 class InboundTagList(TypedDict):
     data: list[str]
 
@@ -1536,9 +1524,7 @@ class InboundNoteAuthor(TypedDict):
     email: str
 
 
-class InboundNoteKey(TypedDict):
-    id: str
-    name: str
+InboundNoteKey = Named
 
 
 class InboundNote(TypedDict):

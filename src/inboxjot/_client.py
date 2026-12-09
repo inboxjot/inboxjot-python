@@ -164,50 +164,8 @@ class Inboxjot(_BaseClient):
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> Any:
-        response = self._send(
-            method,
-            path,
-            body,
-            params=params,
-            idempotency_key=idempotency_key,
-            timeout=timeout,
-            max_retries=max_retries,
-        )
-
-        return response.json()
-
-    def locate(
-        self,
-        path: str,
-        *,
-        idempotency_key: str | None = None,
-        timeout: float | None = None,
-        max_retries: int | None = None,
-    ) -> str:
-        response = self._send(
-            "GET",
-            path,
-            idempotency_key=idempotency_key,
-            timeout=timeout,
-            max_retries=max_retries,
-            redirect=True,
-        )
-
-        return response.headers["location"]
-
-    def _send(
-        self,
-        method: str,
-        path: str,
-        body: Any = None,
-        *,
-        params: Mapping[str, Any] | None = None,
-        idempotency_key: str | None = None,
-        timeout: float | None = None,
-        max_retries: int | None = None,
         redirect: bool = False,
-    ) -> httpx.Response:
+    ) -> Any:
         headers = self._build_headers(idempotency_key)
         timeout = self.timeout if timeout is None else timeout
         max_retries = self.max_retries if max_retries is None else max_retries
@@ -229,8 +187,10 @@ class Inboxjot(_BaseClient):
                 error: InboxjotError | InboxjotConnectionError = _to_error(cause, timeout)
                 error.__cause__ = cause
             else:
-                if response.is_success or (redirect and response.is_redirect):
-                    return response
+                if redirect and response.is_redirect:
+                    return {"url": response.headers["location"]}
+                if response.is_success:
+                    return response.json()
 
                 error = read_error(response)
 
@@ -301,50 +261,8 @@ class AsyncInboxjot(_BaseClient):
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> Any:
-        response = await self._send(
-            method,
-            path,
-            body,
-            params=params,
-            idempotency_key=idempotency_key,
-            timeout=timeout,
-            max_retries=max_retries,
-        )
-
-        return response.json()
-
-    async def locate(
-        self,
-        path: str,
-        *,
-        idempotency_key: str | None = None,
-        timeout: float | None = None,
-        max_retries: int | None = None,
-    ) -> str:
-        response = await self._send(
-            "GET",
-            path,
-            idempotency_key=idempotency_key,
-            timeout=timeout,
-            max_retries=max_retries,
-            redirect=True,
-        )
-
-        return response.headers["location"]
-
-    async def _send(
-        self,
-        method: str,
-        path: str,
-        body: Any = None,
-        *,
-        params: Mapping[str, Any] | None = None,
-        idempotency_key: str | None = None,
-        timeout: float | None = None,
-        max_retries: int | None = None,
         redirect: bool = False,
-    ) -> httpx.Response:
+    ) -> Any:
         headers = self._build_headers(idempotency_key)
         timeout = self.timeout if timeout is None else timeout
         max_retries = self.max_retries if max_retries is None else max_retries
@@ -366,8 +284,10 @@ class AsyncInboxjot(_BaseClient):
                 error: InboxjotError | InboxjotConnectionError = _to_error(cause, timeout)
                 error.__cause__ = cause
             else:
-                if response.is_success or (redirect and response.is_redirect):
-                    return response
+                if redirect and response.is_redirect:
+                    return {"url": response.headers["location"]}
+                if response.is_success:
+                    return response.json()
 
                 error = read_error(response)
 

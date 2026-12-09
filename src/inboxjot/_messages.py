@@ -4,6 +4,7 @@ from urllib.parse import quote
 from .types import (
     CreateNoteOptions,
     DeleteNoteResponse,
+    DownloadLink,
     InboundMessageDetail,
     InboundMessagePage,
     InboundNote,
@@ -323,9 +324,11 @@ class Messages:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> str:
-        return self._client.locate(
+    ) -> DownloadLink:
+        return self._client.request(
+            "GET",
             f"{_message_path(message_id)}/raw",
+            redirect=True,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -339,9 +342,11 @@ class Messages:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> str:
-        return self._client.locate(
+    ) -> DownloadLink:
+        return self._client.request(
+            "GET",
             _attachment_path(message_id, attachment_id),
+            redirect=True,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -478,9 +483,11 @@ class AsyncMessages:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> str:
-        return await self._client.locate(
+    ) -> DownloadLink:
+        return await self._client.request(
+            "GET",
             f"{_message_path(message_id)}/raw",
+            redirect=True,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -494,9 +501,11 @@ class AsyncMessages:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> str:
-        return await self._client.locate(
+    ) -> DownloadLink:
+        return await self._client.request(
+            "GET",
             _attachment_path(message_id, attachment_id),
+            redirect=True,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

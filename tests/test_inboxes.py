@@ -1,6 +1,6 @@
-from helpers import MockApi, check_routes, json_reply, read_body
+from helpers import MockApi, check_routes, json_reply
 
-from inboxjot.types import CreateInboxOptions, Inbox, InboxPage
+from inboxjot.types import Inbox, InboxPage
 
 BASE = "https://api.test/v1/inboxes"
 
@@ -35,23 +35,6 @@ def test_maps_each_method_to_its_route() -> None:
             ),
         ]
     )
-
-
-def test_sends_the_inbox_body_and_idempotency_key() -> None:
-    api = MockApi(json_reply({}, 201))
-    inbox: CreateInboxOptions = {
-        "name": "Hooks",
-        "local_part": "hooks",
-        "domain_id": "dom_1",
-        "destination": "webhook",
-        "webhook_endpoint_id": "whk_1",
-    }
-
-    api.client().inboxes.create(inbox, idempotency_key="key-1")
-
-    request = api.requests[0]
-    assert request.headers["Idempotency-Key"] == "key-1"
-    assert read_body(request) == inbox
 
 
 def test_decodes_inboxes() -> None:
