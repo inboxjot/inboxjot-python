@@ -46,6 +46,15 @@ def test_sends_a_null_version_name() -> None:
     assert read_body(api.requests[0]) == {"name": None}
 
 
+def test_sends_the_base_updated_at() -> None:
+    api = MockApi(json_reply({}))
+    base = "2026-10-21T09:00:00.000Z"
+
+    api.client().templates.update("tpl_1", {"subject": "Hi", "base_updated_at": base})
+
+    assert read_body(api.requests[0]) == {"subject": "Hi", "base_updated_at": base}
+
+
 def test_decodes_templates() -> None:
     template: Template = {
         "id": "tpl_1",

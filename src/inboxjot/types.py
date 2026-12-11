@@ -116,6 +116,7 @@ ErrorName = Literal[
     "user_not_verified",
     "rate_limit_exceeded",
     "conflict",
+    "edit_conflict",
     "limit_exceeded",
     "reauthentication_required",
     "invalid_idempotency_key",
@@ -886,6 +887,7 @@ _TemplateFields = TypedDict(
 
 class UpdateTemplateOptions(_TemplateFields, total=False):
     name: str | None
+    base_updated_at: str | None
 
 
 class _CreateTemplateRequired(_TemplateFields):
