@@ -118,6 +118,14 @@ def test_narrows_the_event_data_by_type() -> None:
             return event["data"]["contact_id"]
         if event["type"] == "email.received":
             return event["data"]["message_id"]
+        if event["type"] == "contact.unsubscribed":
+            return event["data"]["brand_id"]
+        if event["type"] == "campaign.sent":
+            return event["data"]["campaign_id"]
+        if event["type"] == "suppression.created":
+            return event["data"]["suppression_id"]
+        if event["type"] == "domain.verified":
+            return event["data"]["records"][0]["name"]
 
         return None
 
@@ -159,8 +167,76 @@ def test_narrows_the_event_data_by_type() -> None:
         },
     }
 
+    brand_event: WebhookEvent = {
+        "id": "evt_3",
+        "created_at": "2026-10-17T09:30:00Z",
+        "type": "contact.unsubscribed",
+        "data": {
+            "contact_id": "con_1",
+            "email": "riti@example.com",
+            "user_id": None,
+            "brand_id": "brd_1",
+            "source": "one_click",
+            "email_id": "eml_1",
+            "tags": [{"name": "campaign", "value": "spring"}],
+        },
+    }
+
+    campaign_event: WebhookEvent = {
+        "id": "evt_4",
+        "created_at": "2026-10-17T10:05:00Z",
+        "type": "campaign.sent",
+        "data": {
+            "campaign_id": "cmp_1",
+            "name": "Spring sale",
+            "topic_id": "top_1",
+            "queued_count": 1840,
+            "skipped_count": 12,
+            "started_at": None,
+            "completed_at": "2026-10-17T10:05:00Z",
+        },
+    }
+
+    suppression_event: WebhookEvent = {
+        "id": "evt_5",
+        "created_at": "2026-10-17T09:30:00Z",
+        "type": "suppression.created",
+        "data": {
+            "suppression_id": "sup_1",
+            "email": "riti@example.com",
+            "reason": "bounce",
+            "scope": "all",
+            "expires_at": None,
+        },
+    }
+
+    domain_event: WebhookEvent = {
+        "id": "evt_6",
+        "created_at": "2026-10-17T09:30:00Z",
+        "type": "domain.verified",
+        "data": {
+            "domain_id": "dom_1",
+            "name": "send.acme.dev",
+            "status": "verified",
+            "region": "us-east-1",
+            "records": [
+                {
+                    "kind": "dkim",
+                    "type": "TXT",
+                    "name": "inboxjot._domainkey.send.acme.dev",
+                    "value": "v=DKIM1; k=rsa; p=MIGfMA0",
+                    "status": "verified",
+                }
+            ],
+        },
+    }
+
     assert read_detail(failed_event) == "Bad"
     assert read_detail(received_event) == "msg_1"
+    assert read_detail(brand_event) == "brd_1"
+    assert read_detail(campaign_event) == "cmp_1"
+    assert read_detail(suppression_event) == "sup_1"
+    assert read_detail(domain_event) == "inboxjot._domainkey.send.acme.dev"
 
 
 def test_async_client_verifies_without_awaiting(now: None) -> None:
