@@ -116,7 +116,7 @@ ErrorName = Literal[
     "user_not_verified",
     "rate_limit_exceeded",
     "conflict",
-    "edit_conflict",
+    "precondition_failed",
     "limit_exceeded",
     "reauthentication_required",
     "invalid_idempotency_key",
@@ -887,7 +887,6 @@ _TemplateFields = TypedDict(
 
 class UpdateTemplateOptions(_TemplateFields, total=False):
     name: str | None
-    base_updated_at: str | None
 
 
 class _CreateTemplateRequired(_TemplateFields):
@@ -913,6 +912,7 @@ Template = TypedDict(
         "has_unpublished_changes": bool,
         "created_at": str,
         "updated_at": str,
+        "etag": str,
     },
 )
 DeleteTemplateResponse = StatusOk
