@@ -1,5 +1,7 @@
-from helpers import MockApi, check_routes, json_reply, read_body
+import pytest
+from helpers import MockApi, api_error, check_routes, json_reply, read_body
 
+from inboxjot import InboxjotError
 from inboxjot.types import Template, TemplatePage
 
 BASE = "https://api.test/v1/templates"
@@ -46,6 +48,20 @@ def test_sends_a_null_version_name() -> None:
     assert read_body(api.requests[0]) == {"name": None}
 
 
+def test_sends_if_match_and_does_not_retry_a_stale_update() -> None:
+    api = MockApi(api_error(412, "precondition_failed"))
+
+    with pytest.raises(InboxjotError) as raised:
+        api.client().templates.update(
+            "tpl_1", {"subject": "Hi"}, if_match='"v1"', idempotency_key="k1"
+        )
+
+    assert raised.value.name == "precondition_failed"
+    assert len(api.requests) == 1
+    assert api.requests[0].headers["If-Match"] == '"v1"'
+    assert read_body(api.requests[0]) == {"subject": "Hi"}
+
+
 def test_decodes_templates() -> None:
     template: Template = {
         "id": "tpl_1",
@@ -60,6 +76,7 @@ def test_decodes_templates() -> None:
         "has_unpublished_changes": True,
         "created_at": "2026-10-20T09:00:00Z",
         "updated_at": "2026-10-20T09:00:00Z",
+        "etag": '"v1"',
     }
     page: TemplatePage = {
         "data": [

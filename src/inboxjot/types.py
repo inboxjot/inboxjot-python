@@ -116,6 +116,7 @@ ErrorName = Literal[
     "user_not_verified",
     "rate_limit_exceeded",
     "conflict",
+    "precondition_failed",
     "limit_exceeded",
     "reauthentication_required",
     "invalid_idempotency_key",
@@ -911,6 +912,7 @@ Template = TypedDict(
         "has_unpublished_changes": bool,
         "created_at": str,
         "updated_at": str,
+        "etag": str,
     },
 )
 DeleteTemplateResponse = StatusOk

@@ -61,7 +61,7 @@ class _BaseClient:
         self.timeout = timeout
         self.max_retries = max_retries
 
-    def _build_headers(self, idempotency_key: str | None) -> dict[str, str]:
+    def _build_headers(self, idempotency_key: str | None, if_match: str | None) -> dict[str, str]:
         headers = {
             "Accept": "application/json",
             "Authorization": f"Bearer {self._api_key}",
@@ -69,6 +69,8 @@ class _BaseClient:
         }
         if idempotency_key is not None:
             headers["Idempotency-Key"] = idempotency_key
+        if if_match is not None:
+            headers["If-Match"] = if_match
 
         return headers
 
@@ -162,11 +164,12 @@ class Inboxjot(_BaseClient):
         *,
         params: Mapping[str, Any] | None = None,
         idempotency_key: str | None = None,
+        if_match: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
         redirect: bool = False,
     ) -> Any:
-        headers = self._build_headers(idempotency_key)
+        headers = self._build_headers(idempotency_key, if_match)
         timeout = self.timeout if timeout is None else timeout
         max_retries = self.max_retries if max_retries is None else max_retries
         is_safe = method in ("GET", "DELETE") or idempotency_key is not None
@@ -259,11 +262,12 @@ class AsyncInboxjot(_BaseClient):
         *,
         params: Mapping[str, Any] | None = None,
         idempotency_key: str | None = None,
+        if_match: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
         redirect: bool = False,
     ) -> Any:
-        headers = self._build_headers(idempotency_key)
+        headers = self._build_headers(idempotency_key, if_match)
         timeout = self.timeout if timeout is None else timeout
         max_retries = self.max_retries if max_retries is None else max_retries
         is_safe = method in ("GET", "DELETE") or idempotency_key is not None

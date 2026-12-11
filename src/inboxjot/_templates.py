@@ -88,6 +88,7 @@ class Templates:
         template: UpdateTemplateOptions,
         *,
         idempotency_key: str | None = None,
+        if_match: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> Template:
@@ -96,6 +97,7 @@ class Templates:
             _template_path(template_id),
             template,
             idempotency_key=idempotency_key,
+            if_match=if_match,
             timeout=timeout,
             max_retries=max_retries,
         )
@@ -282,6 +284,7 @@ class AsyncTemplates:
         template: UpdateTemplateOptions,
         *,
         idempotency_key: str | None = None,
+        if_match: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> Template:
@@ -290,6 +293,7 @@ class AsyncTemplates:
             _template_path(template_id),
             template,
             idempotency_key=idempotency_key,
+            if_match=if_match,
             timeout=timeout,
             max_retries=max_retries,
         )
