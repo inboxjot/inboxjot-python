@@ -51,6 +51,20 @@ DocumentVersionEditorKind = Literal["user", "agent", "api"]
 TemplateSort = Literal["updated", "name"]
 DomainStatus = Literal["not_started", "pending", "verified", "failed", "temporary_failure"]
 RecordKind = Literal["dkim", "return_path", "dmarc", "tracking_cname", "tracking_caa"]
+ConsentSource = Literal[
+    "one_click",
+    "preferences",
+    "complaint",
+    "form",
+    "confirmation",
+    "dashboard",
+    "api",
+    "mcp",
+    "import",
+    "automation",
+]
+SuppressionReason = Literal["bounce", "complaint", "manual"]
+SuppressionScope = Literal["all", "marketing"]
 TrackingStatus = Literal["not_started", "pending", "issuing", "verified", "failed"]
 ImageType = Literal["png", "jpeg", "gif"]
 ImageContentType = Literal["image/png", "image/jpeg", "image/gif"]
@@ -465,6 +479,72 @@ class ContactEventData(TypedDict):
     updated_at: str
 
 
+class ContactRefData(TypedDict):
+    contact_id: str
+    email: str
+    user_id: str | None
+
+
+class _ConsentCauseDataRequired(TypedDict):
+    source: ConsentSource
+
+
+class ConsentCauseData(_ConsentCauseDataRequired, total=False):
+    email_id: str
+    tags: list[EmailTag]
+
+
+class ContactBrandData(ContactRefData, ConsentCauseData):
+    brand_id: str
+
+
+class ContactTopicData(ContactRefData, ConsentCauseData):
+    topic_id: str
+
+
+class CampaignSentData(TypedDict):
+    campaign_id: str
+    name: str
+    topic_id: str
+    queued_count: int
+    skipped_count: int
+    started_at: str | None
+    completed_at: str
+
+
+class _SuppressionEventDataRequired(TypedDict):
+    suppression_id: str
+    email: str
+    reason: SuppressionReason
+    scope: SuppressionScope
+    expires_at: str | None
+
+
+class SuppressionEventData(_SuppressionEventDataRequired, total=False):
+    email_id: str
+    tags: list[EmailTag]
+
+
+class _DomainRecordRequired(TypedDict):
+    kind: RecordKind
+    type: str
+    name: str
+    value: str
+    status: DomainStatus
+
+
+class DomainRecord(_DomainRecordRequired, total=False):
+    priority: int
+
+
+class DomainEventData(TypedDict):
+    domain_id: str
+    name: str
+    status: DomainStatus
+    region: str
+    records: list[DomainRecord]
+
+
 class _WebhookEventBase(TypedDict):
     id: str
     created_at: str
@@ -549,6 +629,31 @@ class InboundEmailEvent(_WebhookEventBase):
     data: InboundEmailData
 
 
+class ContactBrandEvent(_WebhookEventBase):
+    type: Literal["contact.subscribed", "contact.unsubscribed"]
+    data: ContactBrandData
+
+
+class ContactTopicEvent(_WebhookEventBase):
+    type: Literal["contact.topic.subscribed", "contact.topic.unsubscribed"]
+    data: ContactTopicData
+
+
+class CampaignSentEvent(_WebhookEventBase):
+    type: Literal["campaign.sent"]
+    data: CampaignSentData
+
+
+class SuppressionEvent(_WebhookEventBase):
+    type: Literal["suppression.created", "suppression.deleted"]
+    data: SuppressionEventData
+
+
+class DomainEvent(_WebhookEventBase):
+    type: Literal["domain.verified", "domain.failed"]
+    data: DomainEventData
+
+
 WebhookEvent = (
     EmailEvent
     | EmailOpenedEvent
@@ -558,6 +663,11 @@ WebhookEvent = (
     | EmailFailedEvent
     | ContactEvent
     | InboundEmailEvent
+    | ContactBrandEvent
+    | ContactTopicEvent
+    | CampaignSentEvent
+    | SuppressionEvent
+    | DomainEvent
 )
 WebhookEventType = Literal[
     "email.sent",
@@ -575,6 +685,15 @@ WebhookEventType = Literal[
     "contact.deleted",
     "email.received",
     "email.held",
+    "contact.subscribed",
+    "contact.unsubscribed",
+    "contact.topic.subscribed",
+    "contact.topic.unsubscribed",
+    "campaign.sent",
+    "suppression.created",
+    "suppression.deleted",
+    "domain.verified",
+    "domain.failed",
 ]
 
 
@@ -957,18 +1076,6 @@ class _CreateDomainRequired(TypedDict):
 class CreateDomainOptions(_CreateDomainRequired, total=False):
     region: str | None
     return_path: str | None
-
-
-class _DomainRecordRequired(TypedDict):
-    kind: RecordKind
-    type: str
-    name: str
-    value: str
-    status: DomainStatus
-
-
-class DomainRecord(_DomainRecordRequired, total=False):
-    priority: int
 
 
 class DomainReceiving(TypedDict):
