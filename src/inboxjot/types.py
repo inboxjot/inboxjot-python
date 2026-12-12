@@ -19,6 +19,8 @@ ContactStatus = Literal["subscribed", "pending", "not_subscribed", "unsubscribed
 ContactSort = Literal["added", "contact", "last_activity"]
 EmailSource = Literal["api", "smtp", "dashboard", "mcp", "campaign", "automation"]
 SortDirection = Literal["asc", "desc"]
+EmailEditor = Literal["visual", "html"]
+TextMode = Literal["generated", "custom"]
 TopicChoiceStatus = Literal["subscribed", "unsubscribed"]
 BrandChoiceStatus = Literal["subscribed", "unsubscribed"]
 UnsubscribeSource = Literal["contact", "team"]
@@ -997,7 +999,9 @@ _TemplateFields = TypedDict(
         "reply_to": str | None,
         "subject": str | None,
         "preheader": str | None,
+        "editor": EmailEditor | None,
         "html": str | None,
+        "text": str | None,
         "content": dict[str, Any] | None,
     },
     total=False,
@@ -1025,8 +1029,10 @@ Template = TypedDict(
         "reply_to": str | None,
         "subject": str,
         "preheader": str,
+        "editor": EmailEditor,
         "html": str,
         "text": str,
+        "text_mode": TextMode,
         "published_version_id": str | None,
         "has_unpublished_changes": bool,
         "created_at": str,

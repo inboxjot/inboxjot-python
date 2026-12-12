@@ -40,6 +40,21 @@ def test_maps_each_method_to_its_route() -> None:
     )
 
 
+def test_creates_an_html_template() -> None:
+    api = MockApi(json_reply({}))
+
+    api.client().templates.create(
+        {"name": "Welcome", "editor": "html", "html": "<p>Hi</p>", "text": None}
+    )
+
+    assert read_body(api.requests[0]) == {
+        "name": "Welcome",
+        "editor": "html",
+        "html": "<p>Hi</p>",
+        "text": None,
+    }
+
+
 def test_sends_a_null_version_name() -> None:
     api = MockApi(json_reply({}))
 
@@ -70,8 +85,10 @@ def test_decodes_templates() -> None:
         "reply_to": None,
         "subject": "Hi",
         "preheader": "",
+        "editor": "html",
         "html": "<p>Hi</p>",
         "text": "Hi",
+        "text_mode": "generated",
         "published_version_id": None,
         "has_unpublished_changes": True,
         "created_at": "2026-10-20T09:00:00Z",
