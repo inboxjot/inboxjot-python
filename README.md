@@ -80,6 +80,7 @@ inboxjot.emails.update("em_...", {"scheduled_at": "2026-10-21T09:00:00Z"})
 inboxjot.emails.cancel("em_...")
 inboxjot.emails.list_attachments("em_...")
 inboxjot.emails.get_attachment("em_...", "att_...")
+inboxjot.emails.list_events("em_...")
 ```
 
 ### Contacts and events
@@ -100,6 +101,29 @@ inboxjot.events.send(
 )
 ```
 
+Read the custom contact properties of the workspace:
+
+```python
+inboxjot.contact_properties.list()
+```
+
+To import contacts from a CSV file, ask for an upload URL, `PUT` the file to it, then start the import:
+
+```python
+target = inboxjot.contact_imports.create_upload_url({"content_type": "text/csv", "size": len(file)})
+httpx.put(target["upload_url"], content=file, headers={"Content-Type": "text/csv"})
+contact_import = inboxjot.contact_imports.create(
+    {
+        "file_key": target["key"],
+        "file_name": "contacts.csv",
+        "total_rows": 3,
+        "mapping": {"Email": "email", "First name": "first_name", "Notes": None},
+    }
+)
+inboxjot.contact_imports.get(contact_import["id"])
+inboxjot.contact_imports.list()
+```
+
 `contacts.remove` deletes the contact. `contacts.erase` queues a privacy erasure of the address, its emails, events and logs.
 
 ### Campaigns
@@ -113,8 +137,22 @@ inboxjot.campaigns.send_test(campaign["id"], {"to": ["jane@example.com"]})
 inboxjot.campaigns.send_test(campaign["id"], {"to": ["jane@example.com"], "variant": "b"})
 inboxjot.campaigns.send(campaign["id"])
 inboxjot.campaigns.send(campaign["id"], {"scheduled_at": "2026-10-20T09:00:00Z"})
+inboxjot.campaigns.send(campaign["id"], {"gradual": {"first_day": 500, "growth": "1.5x"}})
+inboxjot.campaigns.send(
+    campaign["id"],
+    {"ab_test": {"mode": "winner", "test_percent": 20, "test_minutes": 240}},
+)
+inboxjot.campaigns.pause(campaign["id"])
+inboxjot.campaigns.resume(campaign["id"])
 inboxjot.campaigns.cancel(campaign["id"])
 inboxjot.campaigns.delete(campaign["id"])
+```
+
+A campaign with an A/B test has a report, and you can pick the winner yourself:
+
+```python
+report = inboxjot.campaigns.get_ab_test(campaign["id"])
+inboxjot.campaigns.pick_ab_test_winner(campaign["id"], {"variant": "b"})
 ```
 
 ### Templates
@@ -140,6 +178,16 @@ inboxjot.templates.list_versions(template["id"], {"filter": "saved"})
 inboxjot.templates.get_version(template["id"], version["id"])
 inboxjot.templates.update_version(template["id"], version["id"], {"name": None})
 inboxjot.templates.restore_version(template["id"], version["id"])
+```
+
+A campaign with an A/B test keeps versions for each variant. Each campaign version method takes `variant` as its last argument. Without it, the method uses variant `a`.
+
+```python
+inboxjot.campaigns.list_versions(campaign["id"], {"filter": "saved", "variant": "b"})
+inboxjot.campaigns.create_version(campaign["id"], {"name": "Launch"}, {"variant": "b"})
+inboxjot.campaigns.get_version(campaign["id"], version["id"], {"variant": "b"})
+inboxjot.campaigns.update_version(campaign["id"], version["id"], {"name": None}, {"variant": "b"})
+inboxjot.campaigns.restore_version(campaign["id"], version["id"], {"variant": "b"})
 ```
 
 ### Domains
@@ -184,7 +232,33 @@ inboxjot.segments.add_members(segment["id"], {"contact_ids": ["ct_..."]})
 inboxjot.segments.list_members(segment["id"], {"query": "jane"})
 inboxjot.segments.remove_members(segment["id"], {"contact_ids": ["ct_..."]})
 inboxjot.segments.delete(segment["id"])
+```
 
+A dynamic segment takes `conditions`. A rule can hold a list value, and a group can hold other groups. Automations use the same `Conditions` type.
+
+```python
+inboxjot.segments.create(
+    {
+        "name": "Engaged Customers",
+        "type": "dynamic",
+        "conditions": {
+            "match": "all",
+            "rules": [
+                {"field": "property.plan", "operator": "in", "value": ["pro", "team"]},
+                {
+                    "match": "any",
+                    "rules": [
+                        {"field": "email.opened", "operator": "within", "value": "30d"},
+                        {"field": "email.clicked", "operator": "within", "value": "30d"},
+                    ],
+                },
+            ],
+        },
+    }
+)
+```
+
+```python
 topic = inboxjot.topics.create({"name": "Product News"})
 inboxjot.topics.list()
 inboxjot.topics.get(topic["id"])
@@ -257,6 +331,36 @@ inboxjot.automations.update_status(automation["id"], {"status": "off"})
 
 `update_status` turns an automation on or off.
 
+### Suppressions
+
+```python
+inboxjot.suppressions.create({"emails": ["jane@example.com"]})
+page = inboxjot.suppressions.list({"reason": "manual", "query": "jane"})
+inboxjot.suppressions.delete(page["data"][0]["id"])
+```
+
+### Stats, logs and exports
+
+```python
+inboxjot.stats.get({"from": "2026-11-01", "to": "2026-11-30", "tz": "Europe/Berlin"})
+
+inboxjot.logs.list({"outcome": "failed", "api_key_id": "api_..."})
+inboxjot.logs.get("5f0c6a2e-...")
+
+export = inboxjot.exports.create({"kind": "contacts", "filters": {"segment_id": "seg_..."}})
+inboxjot.exports.get(export["id"])
+inboxjot.exports.list()
+```
+
+An export runs in the background. When its `status` is `completed`, `exports.get` returns a `download_url`.
+
+### API keys
+
+```python
+page = inboxjot.api_keys.list({"query": "prod"})
+inboxjot.api_keys.get(page["data"][0]["id"])
+```
+
 ### Pagination
 
 Lists page with a cursor. Pass `next_cursor` back as `after`. It is `None` on the last page, and the client leaves a `None` cursor out of the request.
@@ -272,7 +376,7 @@ while True:
 
 ### Idempotency and retries
 
-Every method takes request options as keyword arguments:
+Methods take request options as keyword arguments:
 
 ```python
 inboxjot.emails.send(email, idempotency_key=f"welcome-{user.id}")
@@ -283,6 +387,8 @@ inboxjot.emails.send(email, idempotency_key=f"welcome-{user.id}")
 | `idempotency_key` | Sends the `Idempotency-Key` header.         |
 | `timeout`         | Overrides the client timeout, in seconds.   |
 | `max_retries`     | Overrides the client retry count.           |
+
+`webhooks.rotate_secret` returns a secret, so it takes no `idempotency_key`.
 
 The client retries with exponential backoff, and it honors `Retry-After`. A `Retry-After` over 60 seconds raises the error with no retry:
 
@@ -317,7 +423,14 @@ print(webhook["secret"])
 inboxjot.webhooks.list()
 inboxjot.webhooks.get(webhook["id"])
 inboxjot.webhooks.update(webhook["id"], {"status": "disabled"})
+inboxjot.webhooks.get_secret(webhook["id"])
+inboxjot.webhooks.rotate_secret(webhook["id"])
+inboxjot.webhooks.send_test(webhook["id"])
 inboxjot.webhooks.delete(webhook["id"])
+
+page = inboxjot.webhook_deliveries.list({"endpoint_id": webhook["id"], "outcome": "failed"})
+delivery = inboxjot.webhook_deliveries.get(page["data"][0]["delivery_id"])
+inboxjot.webhook_deliveries.replay(delivery["delivery_id"])
 ```
 
 Inboxjot signs webhooks with the [Standard Webhooks](https://www.standardwebhooks.com) spec. Verify the raw request body before you parse it:
@@ -367,21 +480,29 @@ If a type is wrong, fix the spec in the API and update `src/inboxjot/types.py` t
 
 ```
 src/inboxjot/_client.py     Inboxjot, AsyncInboxjot and request(): auth, idempotency, timeout, retries
-src/inboxjot/_emails.py     emails.list, send, batch, get, update, cancel, list_attachments, get_attachment
+src/inboxjot/_emails.py     emails.list, send, batch, get, update, cancel, list_attachments, get_attachment, list_events
 src/inboxjot/_contacts.py   contacts.list, create, get, update, remove, list_events, erase
 src/inboxjot/_events.py     events.send
-src/inboxjot/_campaigns.py  campaigns.list, create, get, update, remove, send, cancel, send_test, versions
+src/inboxjot/_campaigns.py  campaigns.list, create, get, update, remove, send, cancel, send_test, pause, resume, get_ab_test, pick_ab_test_winner, versions
 src/inboxjot/_templates.py  templates.list, create, get, update, remove, publish, versions
 src/inboxjot/_domains.py    domains.list, create, get, remove, verify
 src/inboxjot/_images.py     images.list, upload, create_upload_url, add, get, remove
 src/inboxjot/_segments.py   segments.list, create, get, update, remove, list_members, add_members, remove_members
 src/inboxjot/_topics.py     topics.list, create, get, update, remove
 src/inboxjot/_brands.py     brands.list, create, get, update, remove
-src/inboxjot/_webhooks.py   webhooks.list, create, get, update, remove, verify, verify_webhook
+src/inboxjot/_webhooks.py   webhooks.list, create, get, update, remove, get_secret, rotate_secret, send_test, verify, verify_webhook
 src/inboxjot/_inboxes.py    inboxes.list, create, get, update, delete, send_test, resend_forwarding_link, stats
 src/inboxjot/_messages.py   messages.list, get, update, release, reply, timeline, tags, raw, attachment, notes
 src/inboxjot/_threads.py    threads.list, get
 src/inboxjot/_automations.py  automations.list, get, update_status
+src/inboxjot/_api_keys.py   api_keys.list, get
+src/inboxjot/_contact_imports.py  contact_imports.list, create_upload_url, create, get
+src/inboxjot/_contact_properties.py  contact_properties.list
+src/inboxjot/_exports.py    exports.list, create, get
+src/inboxjot/_logs.py       logs.list, get
+src/inboxjot/_stats.py      stats.get
+src/inboxjot/_suppressions.py  suppressions.list, create, delete
+src/inboxjot/_webhook_deliveries.py  webhook_deliveries.list, get, replay
 src/inboxjot/_errors.py     InboxjotError, InboxjotConnectionError, WebhookVerificationError
 src/inboxjot/types.py       the request and response types
 ```

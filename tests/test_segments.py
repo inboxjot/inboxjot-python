@@ -1,6 +1,13 @@
 from helpers import MockApi, check_routes, json_reply, read_body
 
-from inboxjot.types import Segment, SegmentMemberPage, SegmentPage
+from inboxjot.types import (
+    Conditions,
+    CreateSegmentOptions,
+    Segment,
+    SegmentConditions,
+    SegmentMemberPage,
+    SegmentPage,
+)
 
 BASE = "https://api.test/v1/segments"
 
@@ -35,6 +42,49 @@ def test_sends_remove_members_as_a_delete_with_a_json_body() -> None:
     assert request.method == "DELETE"
     assert request.headers["Content-Type"] == "application/json"
     assert read_body(request) == {"contact_ids": ["ct_1"]}
+
+
+def test_sends_nested_conditions() -> None:
+    conditions: Conditions = {
+        "match": "all",
+        "rules": [
+            {"field": "property.plan", "operator": "in", "value": ["pro", "team"]},
+            {"field": "property.seats", "operator": "between", "value": [5, 50]},
+            {"field": "property.renews_at", "operator": "in_next", "value": "30d"},
+            {"field": "property.seats", "operator": "greater_than", "value": {"ref": "limit"}},
+            {
+                "match": "any",
+                "rules": [
+                    {
+                        "field": "email.opened",
+                        "operator": "at_least",
+                        "value": {"count": 2, "days": 30},
+                    },
+                    {
+                        "field": "event.purchase",
+                        "operator": "happened",
+                        "filter": {
+                            "match": "all",
+                            "rules": [
+                                {
+                                    "field": "amount",
+                                    "operator": "greater_than_or_equal",
+                                    "value": 100,
+                                }
+                            ],
+                        },
+                    },
+                ],
+            },
+        ],
+    }
+    legacy: SegmentConditions = conditions
+    segment: CreateSegmentOptions = {"name": "Buyers", "type": "dynamic", "conditions": legacy}
+    api = MockApi(json_reply({}, 201))
+
+    api.client().segments.create(segment)
+
+    assert read_body(api.requests[0]) == segment
 
 
 def test_decodes_segments() -> None:

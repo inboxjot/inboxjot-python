@@ -13,11 +13,13 @@ from .types import (
     CreateWebhookResponse,
     DeleteWebhookResponse,
     ListWebhooksOptions,
+    SendWebhookTestResponse,
     UpdateWebhookOptions,
     UpdateWebhookResponse,
     Webhook,
     WebhookEvent,
     WebhookPage,
+    WebhookSecret,
 )
 
 if TYPE_CHECKING:
@@ -118,6 +120,52 @@ class Webhooks:
             max_retries=max_retries,
         )
 
+    def get_secret(
+        self,
+        endpoint_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookSecret:
+        return self._client.request(
+            "GET",
+            f"{_webhook_path(endpoint_id)}/secret",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def rotate_secret(
+        self,
+        endpoint_id: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookSecret:
+        return self._client.request(
+            "POST",
+            f"{_webhook_path(endpoint_id)}/secret",
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def send_test(
+        self,
+        endpoint_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> SendWebhookTestResponse:
+        return self._client.request(
+            "POST",
+            f"{_webhook_path(endpoint_id)}/test",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     def verify(
         self,
         *,
@@ -211,6 +259,52 @@ class AsyncWebhooks:
         return await self._client.request(
             "DELETE",
             _webhook_path(endpoint_id),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def get_secret(
+        self,
+        endpoint_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookSecret:
+        return await self._client.request(
+            "GET",
+            f"{_webhook_path(endpoint_id)}/secret",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def rotate_secret(
+        self,
+        endpoint_id: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookSecret:
+        return await self._client.request(
+            "POST",
+            f"{_webhook_path(endpoint_id)}/secret",
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def send_test(
+        self,
+        endpoint_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> SendWebhookTestResponse:
+        return await self._client.request(
+            "POST",
+            f"{_webhook_path(endpoint_id)}/test",
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
