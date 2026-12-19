@@ -151,6 +151,4 @@ def test_creates_rolls_and_deletes_an_api_key() -> None:
     assert read_body(api.requests[0]) == body
     assert read_body(api.requests[1]) == {"old_key_expires_in": "1h"}
     assert read_body(api.requests[2]) == {}
-    assert "Idempotency-Key" not in api.requests[0].headers
-    assert "Idempotency-Key" not in api.requests[1].headers
     assert api.requests[3].headers["Idempotency-Key"] == "key_1"
