@@ -81,6 +81,7 @@ def test_decodes_templates() -> None:
     template: Template = {
         "id": "tpl_1",
         "name": "Welcome",
+        "alias": "welcome-email",
         "from": "Acme <hi@acme.dev>",
         "reply_to": None,
         "subject": "Hi",
@@ -100,6 +101,7 @@ def test_decodes_templates() -> None:
             {
                 "id": "tpl_1",
                 "name": "Welcome",
+                "alias": None,
                 "from": "Acme <hi@acme.dev>",
                 "subject": "Hi",
                 "preheader": "",

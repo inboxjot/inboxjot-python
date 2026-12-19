@@ -22,6 +22,7 @@ def test_decodes_topics() -> None:
         "id": "tp_1",
         "brand_id": "brd_1",
         "name": "News",
+        "alias": "product-news",
         "description": None,
         "default_subscribed": True,
         "visibility": "public",

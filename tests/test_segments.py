@@ -41,6 +41,7 @@ def test_decodes_segments() -> None:
     segment: Segment = {
         "id": "sg_1",
         "name": "Beta",
+        "alias": "beta-users",
         "description": None,
         "type": "dynamic",
         "conditions": {
@@ -60,6 +61,7 @@ def test_decodes_segments() -> None:
             {
                 "id": "sg_1",
                 "name": "Beta",
+                "alias": None,
                 "description": None,
                 "type": "static",
                 "contact_count": 0,

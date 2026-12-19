@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from helpers import MockApi, api_error, json_reply
+from helpers import MockApi, api_error, json_reply, read_body
 
 from inboxjot import (
     AsyncInboxjot,
@@ -46,6 +46,43 @@ def test_sends_the_timeout_for_each_request() -> None:
 
     assert api.requests[0].extensions["timeout"]["read"] == 60.0
     assert api.requests[1].extensions["timeout"]["read"] == 5
+
+
+def test_sets_clears_and_keeps_an_alias() -> None:
+    api = MockApi(*[json_reply({}) for _ in range(9)])
+    inboxjot = api.client()
+    alias = "welcome-email_v1.2"
+
+    inboxjot.templates.create({"name": "Welcome", "alias": alias})
+    inboxjot.templates.update(alias, {"alias": None})
+    inboxjot.templates.update(alias, {"name": "Hello"})
+    inboxjot.topics.create({"name": "Welcome", "alias": alias})
+    inboxjot.topics.update(alias, {"alias": None})
+    inboxjot.topics.update(alias, {"name": "Hello"})
+    inboxjot.segments.create({"name": "Welcome", "type": "static", "alias": alias})
+    inboxjot.segments.update(alias, {"alias": None})
+    inboxjot.segments.update(alias, {"name": "Hello"})
+
+    assert api.routes() == [
+        route
+        for resource in ("templates", "topics", "segments")
+        for route in (
+            f"POST https://api.test/v1/{resource}",
+            f"PATCH https://api.test/v1/{resource}/{alias}",
+            f"PATCH https://api.test/v1/{resource}/{alias}",
+        )
+    ]
+    assert [read_body(request) for request in api.requests] == [
+        {"name": "Welcome", "alias": alias},
+        {"alias": None},
+        {"name": "Hello"},
+        {"name": "Welcome", "alias": alias},
+        {"alias": None},
+        {"name": "Hello"},
+        {"name": "Welcome", "type": "static", "alias": alias},
+        {"alias": None},
+        {"name": "Hello"},
+    ]
 
 
 def test_maps_the_error_body_to_inboxjot_error() -> None:
