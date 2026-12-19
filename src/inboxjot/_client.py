@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from ._automations import AsyncAutomations, Automations
 from ._brands import AsyncBrands, Brands
 from ._campaigns import AsyncCampaigns, Campaigns
 from ._contacts import AsyncContacts, Contacts
@@ -20,6 +21,7 @@ from ._inboxes import AsyncInboxes, Inboxes
 from ._messages import AsyncMessages, Messages
 from ._segments import AsyncSegments, Segments
 from ._templates import AsyncTemplates, Templates
+from ._threads import AsyncThreads, Threads
 from ._topics import AsyncTopics, Topics
 from ._webhooks import AsyncWebhooks, Webhooks
 
@@ -155,6 +157,8 @@ class Inboxjot(_BaseClient):
         self.webhooks = Webhooks(self)
         self.inboxes = Inboxes(self)
         self.messages = Messages(self)
+        self.threads = Threads(self)
+        self.automations = Automations(self)
 
     def request(
         self,
@@ -253,6 +257,8 @@ class AsyncInboxjot(_BaseClient):
         self.webhooks = AsyncWebhooks(self)
         self.inboxes = AsyncInboxes(self)
         self.messages = AsyncMessages(self)
+        self.threads = AsyncThreads(self)
+        self.automations = AsyncAutomations(self)
 
     async def request(
         self,

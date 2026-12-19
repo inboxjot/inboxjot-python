@@ -1,11 +1,14 @@
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from .types import (
+    AddImageOptions,
+    CreateImageUploadUrlOptions,
     DeleteImageResponse,
     Image,
     ImageContentType,
     ImagePage,
+    ImageUploadTarget,
     ListImagesOptions,
     UploadImageOptions,
 )
@@ -29,12 +32,12 @@ def _get_content_type(file: bytes) -> ImageContentType:
     raise ValueError("The image must be a PNG, JPEG or GIF file")
 
 
-def _create_body(key: str, file_name: str | None) -> dict[str, Any]:
-    body = {"key": key}
+def _to_add_options(key: str, file_name: str | None) -> AddImageOptions:
+    image: AddImageOptions = {"key": key}
     if file_name is not None:
-        body["file_name"] = file_name
+        image["file_name"] = file_name
 
-    return body
+    return image
 
 
 class Images:
@@ -67,19 +70,49 @@ class Images:
     ) -> Image:
         file = image["file"]
         content_type = _get_content_type(file)
-        target = self._client.request(
-            "POST",
-            "/v1/images/presign",
+        target = self.create_upload_url(
             {"content_type": content_type, "size": len(file)},
             timeout=timeout,
             max_retries=max_retries,
         )
         self._client.put(target["upload_url"], file, content_type, timeout=timeout)
 
+        return self.add(
+            _to_add_options(target["key"], image.get("file_name")),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def create_upload_url(
+        self,
+        upload: CreateImageUploadUrlOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> ImageUploadTarget:
+        return self._client.request(
+            "POST",
+            "/v1/images/presign",
+            upload,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def add(
+        self,
+        image: AddImageOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Image:
         return self._client.request(
             "POST",
             "/v1/images",
-            _create_body(target["key"], image.get("file_name")),
+            image,
+            idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
         )
@@ -147,19 +180,49 @@ class AsyncImages:
     ) -> Image:
         file = image["file"]
         content_type = _get_content_type(file)
-        target = await self._client.request(
-            "POST",
-            "/v1/images/presign",
+        target = await self.create_upload_url(
             {"content_type": content_type, "size": len(file)},
             timeout=timeout,
             max_retries=max_retries,
         )
         await self._client.put(target["upload_url"], file, content_type, timeout=timeout)
 
+        return await self.add(
+            _to_add_options(target["key"], image.get("file_name")),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def create_upload_url(
+        self,
+        upload: CreateImageUploadUrlOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> ImageUploadTarget:
+        return await self._client.request(
+            "POST",
+            "/v1/images/presign",
+            upload,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def add(
+        self,
+        image: AddImageOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Image:
         return await self._client.request(
             "POST",
             "/v1/images",
-            _create_body(target["key"], image.get("file_name")),
+            image,
+            idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
         )
