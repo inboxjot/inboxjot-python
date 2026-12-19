@@ -3,12 +3,14 @@ from urllib.parse import quote
 
 from .types import (
     Contact,
+    ContactEventPage,
     ContactPage,
     CreateContactOptions,
     CreateContactResponse,
     DeleteContactResponse,
     EraseContactOptions,
     EraseContactResponse,
+    ListContactEventsOptions,
     ListContactsOptions,
     UpdateContactOptions,
 )
@@ -104,6 +106,24 @@ class Contacts:
         return self._client.request(
             "DELETE",
             _contact_path(contact_id_or_email),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def list_events(
+        self,
+        contact_id_or_email: str,
+        query: ListContactEventsOptions | None = None,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> ContactEventPage:
+        return self._client.request(
+            "GET",
+            f"{_contact_path(contact_id_or_email)}/events",
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -210,6 +230,24 @@ class AsyncContacts:
         return await self._client.request(
             "DELETE",
             _contact_path(contact_id_or_email),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def list_events(
+        self,
+        contact_id_or_email: str,
+        query: ListContactEventsOptions | None = None,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> ContactEventPage:
+        return await self._client.request(
+            "GET",
+            f"{_contact_path(contact_id_or_email)}/events",
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

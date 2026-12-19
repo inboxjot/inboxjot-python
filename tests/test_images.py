@@ -5,11 +5,14 @@ import pytest
 from helpers import MockApi, check_routes, json_reply, read_body
 
 from inboxjot import InboxjotError
-from inboxjot.types import Image, ImagePage
+from inboxjot.types import Image, ImagePage, ImageUploadTarget
 
 BASE = "https://api.test/v1/images"
 PNG = b"\x89PNG\r\n\x1a\n\x01\x02"
-TARGET = {"upload_url": "https://r2.test/put?sig=1", "key": "image-uploads/ws_a/1"}
+TARGET: ImageUploadTarget = {
+    "upload_url": "https://r2.test/put?sig=1",
+    "key": "image-uploads/ws_a/1",
+}
 
 
 def upload_replies() -> list[httpx.Response]:
@@ -20,6 +23,11 @@ def test_maps_each_method_to_its_route() -> None:
     check_routes(
         [
             (lambda i: i.images.list({"type": "png"}), f"GET {BASE}?type=png"),
+            (
+                lambda i: i.images.create_upload_url({"content_type": "image/png", "size": 10}),
+                f"POST {BASE}/presign",
+            ),
+            (lambda i: i.images.add({"key": "image-uploads/ws_a/1"}), f"POST {BASE}"),
             (lambda i: i.images.get("img_1"), f"GET {BASE}/img_1"),
             (lambda i: i.images.delete("img_1"), f"DELETE {BASE}/img_1"),
         ]
@@ -45,6 +53,26 @@ def test_decodes_images() -> None:
 
     assert inboxjot.images.get("img_1") == unknown
     assert inboxjot.images.list() == page
+
+
+def test_creates_an_upload_url_and_adds_the_image() -> None:
+    api = MockApi(json_reply(TARGET), json_reply({"id": "img_1"}, 201))
+    inboxjot = api.client()
+
+    target = inboxjot.images.create_upload_url(
+        {"content_type": "image/png", "size": 10}, idempotency_key="key_1"
+    )
+    image = inboxjot.images.add(
+        {"key": target["key"], "file_name": "logo.png"}, idempotency_key="key_2"
+    )
+
+    presign, create = api.requests
+    assert target == TARGET
+    assert image == {"id": "img_1"}
+    assert read_body(presign) == {"content_type": "image/png", "size": 10}
+    assert presign.headers["Idempotency-Key"] == "key_1"
+    assert read_body(create) == {"key": TARGET["key"], "file_name": "logo.png"}
+    assert create.headers["Idempotency-Key"] == "key_2"
 
 
 def check_upload(api: MockApi, image: Image) -> None:

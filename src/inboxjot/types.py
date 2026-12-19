@@ -121,6 +121,49 @@ InboundDeliveryStatus = Literal["succeeded", "retrying", "failed"]
 InboundThreadEventKind = Literal[
     "message_written", "message_replied", "reply_sent", "message_fetched", "webhook_delivery"
 ]
+InboundThreadMessageKind = Literal["received", "sent"]
+CampaignVariant = Literal["a", "b"]
+AutomationState = Literal["draft", "on", "off"]
+AutomationStatus = Literal["on", "off"]
+AutomationWaitUnit = Literal["minutes", "hours", "days"]
+AutomationWaitDay = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+AutomationTimeoutAction = Literal["continue", "branch"]
+AutomationTopicAction = Literal["subscribe", "unsubscribe"]
+AutomationSegmentAction = Literal["add", "remove"]
+Operator = Literal[
+    "is",
+    "is_not",
+    "contains",
+    "not_contains",
+    "starts_with",
+    "ends_with",
+    "is_set",
+    "is_not_set",
+    "equals",
+    "not_equals",
+    "greater_than",
+    "greater_than_or_equal",
+    "less_than",
+    "less_than_or_equal",
+    "between",
+    "within",
+    "not_within",
+    "before",
+    "after",
+    "in_next",
+    "more_than_ago",
+    "anniversary",
+    "in",
+    "not_in",
+    "at_least",
+    "never",
+    "happened",
+    "not_happened",
+    "opened",
+    "not_opened",
+    "clicked",
+    "not_clicked",
+]
 
 ErrorName = Literal[
     "validation_error",
@@ -403,6 +446,27 @@ class EraseContactOptions(TypedDict):
 
 class EraseContactResponse(TypedDict):
     status: Literal["queued"]
+
+
+class ListContactEventsOptions(TypedDict, total=False):
+    event: str
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class ContactEventListItem(TypedDict):
+    id: str
+    event: str
+    properties: dict[str, Any]
+    source: str
+    occurred_at: str
+
+
+class ContactEventPage(TypedDict):
+    data: list[ContactEventListItem]
+    next_cursor: str | None
+    prev_cursor: str | None
 
 
 class _SendEventRequired(TypedDict):
@@ -875,8 +939,12 @@ class SendCampaignOptions(TypedDict, total=False):
     scheduled_at: str | None
 
 
-class SendCampaignTestOptions(TypedDict):
+class _SendCampaignTestRequired(TypedDict):
     to: list[str]
+
+
+class SendCampaignTestOptions(_SendCampaignTestRequired, total=False):
+    variant: CampaignVariant
 
 
 class SendCampaignTestResponse(TypedDict):
@@ -1152,6 +1220,24 @@ class _UploadImageRequired(TypedDict):
 
 class UploadImageOptions(_UploadImageRequired, total=False):
     file_name: str
+
+
+class CreateImageUploadUrlOptions(TypedDict):
+    content_type: ImageContentType
+    size: int
+
+
+class ImageUploadTarget(TypedDict):
+    upload_url: str
+    key: str
+
+
+class _AddImageRequired(TypedDict):
+    key: str
+
+
+class AddImageOptions(_AddImageRequired, total=False):
+    file_name: str | None
 
 
 class Image(TypedDict):
@@ -1672,3 +1758,361 @@ class CreateNoteOptions(TypedDict):
 
 UpdateNoteOptions = CreateNoteOptions
 DeleteNoteResponse = StatusOk
+
+
+class ListThreadsOptions(TypedDict, total=False):
+    inbox_id: str
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class InboundThread(TypedDict):
+    id: str
+    inbox_id: str | None
+    subject: str
+    message_count: int
+    last_message_at: str
+    created_at: str
+
+
+class InboundThreadPage(TypedDict):
+    data: list[InboundThread]
+    total: int
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+InboundThreadMessage = TypedDict(
+    "InboundThreadMessage",
+    {
+        "kind": InboundThreadMessageKind,
+        "id": str,
+        "from": InboundSender,
+        "to": list[str],
+        "subject": str,
+        "text": str | None,
+        "status": str,
+        "at": str,
+    },
+)
+
+
+class InboundThreadDetail(InboundThread):
+    messages: list[InboundThreadMessage]
+
+
+class RuleReference(TypedDict):
+    ref: str
+
+
+ConditionValue = RuleValue | list[str] | list[float] | RuleReference
+
+
+class _RuleRequired(TypedDict):
+    field: str
+    operator: Operator
+
+
+class Rule(_RuleRequired, total=False):
+    value: ConditionValue
+    filter: "Conditions | None"
+
+
+class Conditions(TypedDict):
+    match: SegmentMatch
+    rules: "list[Condition]"
+
+
+Condition = Conditions | Rule
+
+
+class _AutomationEventTriggerRequired(TypedDict):
+    type: Literal["event"]
+    event: str
+
+
+class AutomationEventTrigger(_AutomationEventTriggerRequired, total=False):
+    conditions: Conditions | None
+
+
+class AutomationTopicSubscribedTrigger(TypedDict):
+    type: Literal["topic_subscribed"]
+    topic_id: str
+
+
+class AutomationSegmentAddedTrigger(TypedDict):
+    type: Literal["segment_added"]
+    segment_id: str
+
+
+class AutomationSegmentMatchedTrigger(TypedDict):
+    type: Literal["segment_matched"]
+    segment_id: str
+
+
+class _AutomationDatePropertyTriggerRequired(TypedDict):
+    type: Literal["date_property"]
+    property: str
+    time: str
+    time_zone: str
+
+
+class AutomationDatePropertyTrigger(_AutomationDatePropertyTriggerRequired, total=False):
+    offset_days: int
+    yearly: bool
+
+
+AutomationTrigger = (
+    AutomationEventTrigger
+    | AutomationTopicSubscribedTrigger
+    | AutomationSegmentAddedTrigger
+    | AutomationSegmentMatchedTrigger
+    | AutomationDatePropertyTrigger
+)
+
+
+class AutomationWaitWindow(TypedDict):
+    days: list[AutomationWaitDay]
+    start: str
+    end: str
+    time_zone: str
+
+
+class _AutomationWaitPathRequired(TypedDict):
+    event: str
+    next: str | None
+
+
+class AutomationWaitPath(_AutomationWaitPathRequired, total=False):
+    name: str | None
+    conditions: Conditions | None
+
+
+class _AutomationCheckPathRequired(TypedDict):
+    conditions: Conditions
+    next: str | None
+
+
+class AutomationCheckPath(_AutomationCheckPathRequired, total=False):
+    name: str | None
+
+
+class _AutomationSplitPathRequired(TypedDict):
+    percent: int
+    next: str | None
+
+
+class AutomationSplitPath(_AutomationSplitPathRequired, total=False):
+    name: str | None
+
+
+AutomationSendEmailStep = TypedDict(
+    "AutomationSendEmailStep",
+    {
+        "id": str,
+        "type": Literal["send_email"],
+        "template_id": str | None,
+        "from": str,
+        "subject": str,
+        "next": str | None,
+    },
+)
+
+
+class _AutomationWaitStepRequired(TypedDict):
+    id: str
+    type: Literal["wait"]
+    amount: int
+    unit: AutomationWaitUnit
+    next: str | None
+
+
+class AutomationWaitStep(_AutomationWaitStepRequired, total=False):
+    window: AutomationWaitWindow | None
+
+
+class _AutomationWaitForEventStepRequired(TypedDict):
+    id: str
+    type: Literal["wait_for_event"]
+    paths: list[AutomationWaitPath]
+    timeout_amount: int
+    timeout_unit: AutomationWaitUnit
+
+
+class AutomationWaitForEventStep(_AutomationWaitForEventStepRequired, total=False):
+    on_timeout: AutomationTimeoutAction
+    timeout_next: str | None
+
+
+class AutomationCheckIfStep(TypedDict):
+    id: str
+    type: Literal["check_if"]
+    paths: list[AutomationCheckPath]
+    no: str | None
+
+
+class AutomationRandomSplitStep(TypedDict):
+    id: str
+    type: Literal["random_split"]
+    paths: list[AutomationSplitPath]
+
+
+class AutomationUpdateContactStep(TypedDict):
+    id: str
+    type: Literal["update_contact"]
+    field: str
+    value: str
+    next: str | None
+
+
+class AutomationUpdateTopicStep(TypedDict):
+    id: str
+    type: Literal["update_topic"]
+    action: AutomationTopicAction
+    topic_id: str | None
+    next: str | None
+
+
+class AutomationUpdateSegmentStep(TypedDict):
+    id: str
+    type: Literal["update_segment"]
+    action: AutomationSegmentAction
+    segment_id: str | None
+    next: str | None
+
+
+class _AutomationTrackEventStepRequired(TypedDict):
+    id: str
+    type: Literal["track_event"]
+    event: str
+    next: str | None
+
+
+class AutomationTrackEventStep(_AutomationTrackEventStepRequired, total=False):
+    data: dict[str, str]
+
+
+AutomationStep = (
+    AutomationSendEmailStep
+    | AutomationWaitStep
+    | AutomationWaitForEventStep
+    | AutomationCheckIfStep
+    | AutomationRandomSplitStep
+    | AutomationUpdateContactStep
+    | AutomationUpdateTopicStep
+    | AutomationUpdateSegmentStep
+    | AutomationTrackEventStep
+)
+
+
+class _AutomationExitEventRequired(TypedDict):
+    event: str
+
+
+class AutomationExitEvent(_AutomationExitEventRequired, total=False):
+    conditions: Conditions | None
+
+
+class AutomationExit(TypedDict, total=False):
+    events: list[AutomationExitEvent]
+    conditions: Conditions | None
+
+
+class ListAutomationsOptions(TypedDict, total=False):
+    query: str
+    status: str
+    sort: str
+    direction: SortDirection
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class AutomationListItem(TypedDict):
+    id: str
+    name: str
+    description: str | None
+    status: AutomationState
+    trigger: AutomationTrigger | None
+    entered_count: int
+    active_count: int
+    sent_count: int
+    turned_on_at: str | None
+    created_at: str
+    updated_at: str
+    trigger_label: str | None
+
+
+class AutomationPage(TypedDict):
+    data: list[AutomationListItem]
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+class Automation(TypedDict):
+    id: str
+    workspace_id: str
+    name: str
+    description: str | None
+    status: AutomationState
+    trigger: AutomationTrigger | None
+    steps: dict[str, AutomationStep]
+    first_step_id: str | None
+    exit: AutomationExit | None
+    allow_reentry: bool
+    entered_count: int
+    active_count: int
+    completed_count: int
+    exited_count: int
+    sent_count: int
+    creator_id: str
+    turned_on_at: str | None
+    created_at: str
+    updated_at: str
+
+
+AutomationTemplate = TypedDict(
+    "AutomationTemplate",
+    {
+        "id": str,
+        "name": str,
+        "subject": str,
+        "from": str,
+        "preheader": str,
+    },
+)
+
+
+class AutomationSegment(TypedDict):
+    id: str
+    name: str
+    type: SegmentType
+
+
+class AutomationStepStats(TypedDict):
+    waiting: int
+    sent: int
+    opened: int
+    clicked: int
+    unsubscribed: int
+    yes: int
+    no: int
+    paths: list[int]
+
+
+class AutomationProblem(TypedDict):
+    step_id: str | None
+    message: str
+
+
+class AutomationDetail(Automation):
+    trigger_label: str | None
+    templates: list[AutomationTemplate]
+    segments: list[AutomationSegment]
+    step_stats: dict[str, AutomationStepStats]
+    problems: list[AutomationProblem]
+
+
+class UpdateAutomationStatusOptions(TypedDict):
+    status: AutomationStatus

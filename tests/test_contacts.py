@@ -2,7 +2,7 @@ import asyncio
 
 from helpers import MockApi, json_reply, read_body
 
-from inboxjot.types import Contact, ContactPage
+from inboxjot.types import Contact, ContactEventPage, ContactPage
 
 
 def test_maps_each_method_to_its_route() -> None:
@@ -47,6 +47,31 @@ def test_erases_by_email_and_returns_the_queued_status() -> None:
     assert result == {"status": "queued"}
     assert api.routes() == ["POST https://api.test/v1/contacts/erase"]
     assert read_body(api.requests[0]) == {"email": "jane@acme.dev"}
+
+
+def test_lists_the_events_of_a_contact() -> None:
+    page: ContactEventPage = {
+        "data": [
+            {
+                "id": "8f2c1a9b4d7e6f30",
+                "event": "order.completed",
+                "properties": {"order_id": "4821", "total": 49},
+                "source": "api",
+                "occurred_at": "2026-11-14T09:30:00Z",
+            }
+        ],
+        "next_cursor": None,
+        "prev_cursor": None,
+    }
+    api = MockApi(json_reply(page), json_reply(page))
+    inboxjot = api.client()
+
+    assert inboxjot.contacts.list_events("ct_1", {"event": "order.completed"}) == page
+    assert inboxjot.contacts.list_events("jane+news@acme.dev") == page
+    assert api.routes() == [
+        "GET https://api.test/v1/contacts/ct_1/events?event=order.completed",
+        "GET https://api.test/v1/contacts/jane%2Bnews%40acme.dev/events",
+    ]
 
 
 def test_deletes_a_contact_without_an_erase_option() -> None:
@@ -109,7 +134,7 @@ def test_decodes_contacts() -> None:
 
 
 def test_async_client_maps_each_method_to_its_route() -> None:
-    api = MockApi(*[json_reply({}) for _ in range(6)])
+    api = MockApi(*[json_reply({}) for _ in range(7)])
 
     async def run() -> None:
         async with api.async_client() as inboxjot:
@@ -118,6 +143,7 @@ def test_async_client_maps_each_method_to_its_route() -> None:
             await inboxjot.contacts.get("ct_1")
             await inboxjot.contacts.update("ct_1", {"last_name": "Doe"})
             await inboxjot.contacts.delete("ct_1")
+            await inboxjot.contacts.list_events("ct_1", {"per_page": 10})
             await inboxjot.contacts.erase({"email": "jane@acme.dev"})
 
     asyncio.run(run())
@@ -128,6 +154,7 @@ def test_async_client_maps_each_method_to_its_route() -> None:
         "GET https://api.test/v1/contacts/ct_1",
         "PATCH https://api.test/v1/contacts/ct_1",
         "DELETE https://api.test/v1/contacts/ct_1",
+        "GET https://api.test/v1/contacts/ct_1/events?per_page=10",
         "POST https://api.test/v1/contacts/erase",
     ]
 

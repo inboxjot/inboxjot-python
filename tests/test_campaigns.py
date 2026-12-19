@@ -54,6 +54,15 @@ def test_sends_an_empty_body_or_the_given_schedule() -> None:
     assert read_body(api.requests[1]) == {"scheduled_at": "2026-10-20T09:00:00Z"}
 
 
+def test_sends_a_test_of_one_variant() -> None:
+    api = MockApi(json_reply({"ids": ["eml_1"]}, 202))
+
+    result = api.client().campaigns.send_test("cmp_1", {"to": ["a@b.c"], "variant": "b"})
+
+    assert result == {"ids": ["eml_1"]}
+    assert read_body(api.requests[0]) == {"to": ["a@b.c"], "variant": "b"}
+
+
 def test_sends_a_null_version_name() -> None:
     api = MockApi(json_reply({}))
 
