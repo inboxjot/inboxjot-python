@@ -8,21 +8,29 @@ from typing import Any
 
 import httpx
 
+from ._api_keys import ApiKeys, AsyncApiKeys
 from ._automations import AsyncAutomations, Automations
 from ._brands import AsyncBrands, Brands
 from ._campaigns import AsyncCampaigns, Campaigns
+from ._contact_imports import AsyncContactImports, ContactImports
+from ._contact_properties import AsyncContactProperties, ContactProperties
 from ._contacts import AsyncContacts, Contacts
 from ._domains import AsyncDomains, Domains
 from ._emails import AsyncEmails, Emails
 from ._errors import InboxjotConnectionError, InboxjotError, read_error
 from ._events import AsyncEvents, Events
+from ._exports import AsyncExports, Exports
 from ._images import AsyncImages, Images
 from ._inboxes import AsyncInboxes, Inboxes
+from ._logs import AsyncLogs, Logs
 from ._messages import AsyncMessages, Messages
 from ._segments import AsyncSegments, Segments
+from ._stats import AsyncStats, Stats
+from ._suppressions import AsyncSuppressions, Suppressions
 from ._templates import AsyncTemplates, Templates
 from ._threads import AsyncThreads, Threads
 from ._topics import AsyncTopics, Topics
+from ._webhook_deliveries import AsyncWebhookDeliveries, WebhookDeliveries
 from ._webhooks import AsyncWebhooks, Webhooks
 
 
@@ -159,6 +167,14 @@ class Inboxjot(_BaseClient):
         self.messages = Messages(self)
         self.threads = Threads(self)
         self.automations = Automations(self)
+        self.api_keys = ApiKeys(self)
+        self.contact_imports = ContactImports(self)
+        self.contact_properties = ContactProperties(self)
+        self.exports = Exports(self)
+        self.logs = Logs(self)
+        self.stats = Stats(self)
+        self.suppressions = Suppressions(self)
+        self.webhook_deliveries = WebhookDeliveries(self)
 
     def request(
         self,
@@ -259,6 +275,14 @@ class AsyncInboxjot(_BaseClient):
         self.messages = AsyncMessages(self)
         self.threads = AsyncThreads(self)
         self.automations = AsyncAutomations(self)
+        self.api_keys = AsyncApiKeys(self)
+        self.contact_imports = AsyncContactImports(self)
+        self.contact_properties = AsyncContactProperties(self)
+        self.exports = AsyncExports(self)
+        self.logs = AsyncLogs(self)
+        self.stats = AsyncStats(self)
+        self.suppressions = AsyncSuppressions(self)
+        self.webhook_deliveries = AsyncWebhookDeliveries(self)
 
     async def request(
         self,

@@ -9,6 +9,7 @@ from .types import (
     BatchEmailResponse,
     CancelEmailResponse,
     Email,
+    EmailEventList,
     EmailPage,
     ListEmailsOptions,
     SendEmailOptions,
@@ -167,6 +168,22 @@ class Emails:
             max_retries=max_retries,
         )
 
+    def list_events(
+        self,
+        email_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> EmailEventList:
+        return self._client.request(
+            "GET",
+            f"{_email_path(email_id)}/events",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
 
 class AsyncEmails:
     def __init__(self, client: "AsyncInboxjot") -> None:
@@ -301,6 +318,22 @@ class AsyncEmails:
         return await self._client.request(
             "GET",
             _attachment_path(email_id, attachment_id),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def list_events(
+        self,
+        email_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> EmailEventList:
+        return await self._client.request(
+            "GET",
+            f"{_email_path(email_id)}/events",
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

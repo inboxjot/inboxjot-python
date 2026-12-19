@@ -8,7 +8,13 @@ import pytest
 from helpers import MockApi, check_routes, json_reply, read_body
 
 from inboxjot import AsyncInboxjot, Inboxjot, WebhookVerificationError, verify_webhook
-from inboxjot.types import UpdateWebhookResponse, Webhook, WebhookEvent
+from inboxjot.types import (
+    SendWebhookTestResponse,
+    UpdateWebhookResponse,
+    Webhook,
+    WebhookEvent,
+    WebhookSecret,
+)
 
 SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
 OTHER_SECRET = "whsec_3kTmPqZ8vXw2RbN7cYhJ4dLsF9gA6eUu"
@@ -263,6 +269,18 @@ def test_maps_each_endpoint_method_to_its_route() -> None:
                 "PATCH https://api.test/v1/webhooks/wh_1",
             ),
             (lambda i: i.webhooks.delete("wh_1"), "DELETE https://api.test/v1/webhooks/wh_1"),
+            (
+                lambda i: i.webhooks.get_secret("wh_1"),
+                "GET https://api.test/v1/webhooks/wh_1/secret",
+            ),
+            (
+                lambda i: i.webhooks.rotate_secret("wh_1"),
+                "POST https://api.test/v1/webhooks/wh_1/secret",
+            ),
+            (
+                lambda i: i.webhooks.send_test("wh_1"),
+                "POST https://api.test/v1/webhooks/wh_1/test",
+            ),
         ]
     )
 
@@ -311,6 +329,26 @@ def test_decodes_webhook_endpoints() -> None:
         == "whsec_abc"
     )
     assert read_body(api.requests[1])["events"] == []
+
+
+def test_reads_and_rotates_the_signing_secret() -> None:
+    secret: WebhookSecret = {"secret": "whsec_abc"}
+    rotated: WebhookSecret = {"secret": "whsec_def"}
+    api = MockApi(json_reply(secret), json_reply(rotated))
+    inboxjot = api.client()
+
+    assert inboxjot.webhooks.get_secret("wh_1") == secret
+    assert inboxjot.webhooks.rotate_secret("wh_1") == rotated
+    assert api.requests[1].content == b""
+    assert "Idempotency-Key" not in api.requests[1].headers
+
+
+def test_sends_a_test_event_with_the_idempotency_key() -> None:
+    delivery: SendWebhookTestResponse = {"delivery_id": "whd_1"}
+    api = MockApi(json_reply(delivery))
+
+    assert api.client().webhooks.send_test("wh_1", idempotency_key="key_1") == delivery
+    assert api.requests[0].headers["Idempotency-Key"] == "key_1"
 
 
 def test_verifies_an_unknown_event_type() -> None:

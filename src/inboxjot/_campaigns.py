@@ -2,16 +2,19 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from .types import (
+    AbTestReport,
     Campaign,
     CampaignPage,
     CampaignVersion,
     CampaignVersionDetail,
     CampaignVersionPage,
+    CampaignVersionVariantOptions,
     CreateCampaignOptions,
     CreateCampaignVersionOptions,
     DeleteCampaignResponse,
     ListCampaignsOptions,
     ListCampaignVersionsOptions,
+    PickAbTestWinnerOptions,
     SendCampaignOptions,
     SendCampaignTestOptions,
     SendCampaignTestResponse,
@@ -171,6 +174,72 @@ class Campaigns:
             max_retries=max_retries,
         )
 
+    def pause(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/pause",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def resume(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/resume",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def get_ab_test(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AbTestReport:
+        return self._client.request(
+            "GET",
+            f"{_campaign_path(campaign_id)}/ab-test",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def pick_ab_test_winner(
+        self,
+        campaign_id: str,
+        winner: PickAbTestWinnerOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/ab-test/winner",
+            winner,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     def list_versions(
         self,
         campaign_id: str,
@@ -193,6 +262,7 @@ class Campaigns:
         self,
         campaign_id: str,
         version: CreateCampaignVersionOptions,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -202,6 +272,7 @@ class Campaigns:
             "POST",
             f"{_campaign_path(campaign_id)}/versions",
             version,
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -211,6 +282,7 @@ class Campaigns:
         self,
         campaign_id: str,
         version_id: str,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -219,6 +291,7 @@ class Campaigns:
         return self._client.request(
             "GET",
             _version_path(campaign_id, version_id),
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -229,6 +302,7 @@ class Campaigns:
         campaign_id: str,
         version_id: str,
         version: UpdateCampaignVersionOptions,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -238,6 +312,7 @@ class Campaigns:
             "PATCH",
             _version_path(campaign_id, version_id),
             version,
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -247,6 +322,7 @@ class Campaigns:
         self,
         campaign_id: str,
         version_id: str,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -255,6 +331,7 @@ class Campaigns:
         return self._client.request(
             "POST",
             f"{_version_path(campaign_id, version_id)}/restore",
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -401,6 +478,72 @@ class AsyncCampaigns:
             max_retries=max_retries,
         )
 
+    async def pause(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return await self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/pause",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def resume(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return await self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/resume",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def get_ab_test(
+        self,
+        campaign_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AbTestReport:
+        return await self._client.request(
+            "GET",
+            f"{_campaign_path(campaign_id)}/ab-test",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def pick_ab_test_winner(
+        self,
+        campaign_id: str,
+        winner: PickAbTestWinnerOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> Campaign:
+        return await self._client.request(
+            "POST",
+            f"{_campaign_path(campaign_id)}/ab-test/winner",
+            winner,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     async def list_versions(
         self,
         campaign_id: str,
@@ -423,6 +566,7 @@ class AsyncCampaigns:
         self,
         campaign_id: str,
         version: CreateCampaignVersionOptions,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -432,6 +576,7 @@ class AsyncCampaigns:
             "POST",
             f"{_campaign_path(campaign_id)}/versions",
             version,
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -441,6 +586,7 @@ class AsyncCampaigns:
         self,
         campaign_id: str,
         version_id: str,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -449,6 +595,7 @@ class AsyncCampaigns:
         return await self._client.request(
             "GET",
             _version_path(campaign_id, version_id),
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -459,6 +606,7 @@ class AsyncCampaigns:
         campaign_id: str,
         version_id: str,
         version: UpdateCampaignVersionOptions,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -468,6 +616,7 @@ class AsyncCampaigns:
             "PATCH",
             _version_path(campaign_id, version_id),
             version,
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -477,6 +626,7 @@ class AsyncCampaigns:
         self,
         campaign_id: str,
         version_id: str,
+        query: CampaignVersionVariantOptions | None = None,
         *,
         idempotency_key: str | None = None,
         timeout: float | None = None,
@@ -485,6 +635,7 @@ class AsyncCampaigns:
         return await self._client.request(
             "POST",
             f"{_version_path(campaign_id, version_id)}/restore",
+            params=query,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
