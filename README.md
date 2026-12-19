@@ -126,6 +126,8 @@ inboxjot.templates.publish(template["id"])
 inboxjot.templates.delete(template["id"])
 ```
 
+Templates, topics and segments take an optional `alias`, such as `welcome-email`, that works anywhere the id does.
+
 ### Versions
 
 Campaigns and templates have the same version methods. `update_version` always takes `name`, and `None` clears it.

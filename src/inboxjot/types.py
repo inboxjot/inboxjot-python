@@ -966,6 +966,7 @@ TemplateListItem = TypedDict(
     {
         "id": str,
         "name": str,
+        "alias": str | None,
         "from": str,
         "subject": str,
         "preheader": str,
@@ -995,6 +996,7 @@ class ListTemplatesOptions(TypedDict, total=False):
 _TemplateFields = TypedDict(
     "_TemplateFields",
     {
+        "alias": str | None,
         "from": str | None,
         "reply_to": str | None,
         "subject": str | None,
@@ -1025,6 +1027,7 @@ Template = TypedDict(
     {
         "id": str,
         "name": str,
+        "alias": str | None,
         "from": str,
         "reply_to": str | None,
         "subject": str,
@@ -1208,6 +1211,7 @@ class ListSegmentsOptions(TypedDict, total=False):
 class SegmentListItem(TypedDict):
     id: str
     name: str
+    alias: str | None
     description: str | None
     type: SegmentType
     contact_count: int | None
@@ -1229,6 +1233,7 @@ class _CreateSegmentRequired(TypedDict):
 
 
 class CreateSegmentOptions(_CreateSegmentRequired, total=False):
+    alias: str | None
     description: str | None
     conditions: SegmentConditions | None
 
@@ -1239,6 +1244,7 @@ class Segment(SegmentListItem):
 
 class UpdateSegmentOptions(TypedDict, total=False):
     name: str | None
+    alias: str | None
     description: str | None
     conditions: SegmentConditions | None
 
@@ -1296,6 +1302,7 @@ class Topic(TypedDict):
     id: str
     brand_id: str | None
     name: str
+    alias: str | None
     description: str | None
     default_subscribed: bool
     visibility: TopicVisibility
@@ -1317,6 +1324,7 @@ class TopicPage(TypedDict):
 
 
 class _TopicFields(TypedDict, total=False):
+    alias: str | None
     description: str | None
     default_subscribed: bool | None
     visibility: TopicVisibility | None
