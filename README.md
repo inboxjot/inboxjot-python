@@ -359,7 +359,15 @@ An export runs in the background. When its `status` is `completed`, `exports.get
 ```python
 page = inboxjot.api_keys.list({"query": "prod"})
 inboxjot.api_keys.get(page["data"][0]["id"])
+
+key = inboxjot.api_keys.create({"name": "Production", "permission": "sending"})
+print(f"{key['prefix']}_{key['short_token']}_{key['long_token']}")
+rolled = inboxjot.api_keys.roll(key["id"], {"old_key_expires_in": "1h"})
+print(rolled["long_token"])
+inboxjot.api_keys.delete(key["id"])
 ```
+
+`long_token` is the secret part of the key. Only the `create` and `roll` responses hold it, so store it at once.
 
 ### Pagination
 
@@ -388,7 +396,7 @@ inboxjot.emails.send(email, idempotency_key=f"welcome-{user.id}")
 | `timeout`         | Overrides the client timeout, in seconds.   |
 | `max_retries`     | Overrides the client retry count.           |
 
-`webhooks.rotate_secret` returns a secret, so it takes no `idempotency_key`.
+`webhooks.rotate_secret`, `api_keys.create` and `api_keys.roll` return a secret, so they take no `idempotency_key`.
 
 The client retries with exponential backoff, and it honors `Retry-After`. A `Retry-After` over 60 seconds raises the error with no retry:
 
@@ -495,7 +503,7 @@ src/inboxjot/_inboxes.py    inboxes.list, create, get, update, delete, send_test
 src/inboxjot/_messages.py   messages.list, get, update, release, reply, timeline, tags, raw, attachment, notes
 src/inboxjot/_threads.py    threads.list, get
 src/inboxjot/_automations.py  automations.list, get, update_status
-src/inboxjot/_api_keys.py   api_keys.list, get
+src/inboxjot/_api_keys.py   api_keys.list, create, get, roll, delete
 src/inboxjot/_contact_imports.py  contact_imports.list, create_upload_url, create, get
 src/inboxjot/_contact_properties.py  contact_properties.list
 src/inboxjot/_exports.py    exports.list, create, get
