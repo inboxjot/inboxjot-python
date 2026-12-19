@@ -1,6 +1,12 @@
-from helpers import MockApi, check_routes, json_reply
+from helpers import MockApi, check_routes, json_reply, read_body
 
-from inboxjot.types import ApiKey, ApiKeyPage
+from inboxjot.types import (
+    ApiKey,
+    ApiKeyPage,
+    CreateApiKeyOptions,
+    CreateApiKeyResponse,
+    RollApiKeyResponse,
+)
 
 BASE = "https://api.test/v1/api-keys"
 
@@ -12,7 +18,10 @@ def test_maps_each_method_to_its_route() -> None:
                 lambda i: i.api_keys.list({"query": "prod", "per_page": 10}),
                 f"GET {BASE}?query=prod&per_page=10",
             ),
+            (lambda i: i.api_keys.create({"name": "Production"}), f"POST {BASE}"),
             (lambda i: i.api_keys.get("api_1"), f"GET {BASE}/api_1"),
+            (lambda i: i.api_keys.roll("api_1"), f"POST {BASE}/api_1/roll"),
+            (lambda i: i.api_keys.delete("api_1"), f"DELETE {BASE}/api_1"),
         ]
     )
 
@@ -90,3 +99,56 @@ def test_decodes_api_keys() -> None:
 
     assert inboxjot.api_keys.get("api_1") == unknown
     assert inboxjot.api_keys.list() == page
+
+
+def test_creates_rolls_and_deletes_an_api_key() -> None:
+    created: CreateApiKeyResponse = {
+        "id": "api_1",
+        "workspace_id": "ws_1",
+        "creator_id": "usr_1",
+        "name": "Browser",
+        "prefix": "ibx",
+        "short_token": "Q2pX7aN4",
+        "long_token": "MfKQ9r1GKG3tZ8vQ2pX7aN4b",
+        "status": "active",
+        "permission": "tracking",
+        "scopes": [],
+        "domain_id": None,
+        "ip_allowlist": [],
+        "allowed_events": ["signed_up"],
+        "signing_secret": "sk_1",
+        "expires_at": "2027-01-19T09:00:00Z",
+        "previous_short_token": None,
+        "previous_long_token": None,
+        "previous_expires_at": None,
+        "last_used_at": None,
+        "created_at": "2026-10-21T09:00:00Z",
+        "updated_at": "2026-10-21T09:00:00Z",
+    }
+    rolled: RollApiKeyResponse = {
+        "id": "api_1",
+        "name": "Browser",
+        "prefix": "ibx",
+        "short_token": "Hk3Lm9Qz",
+        "long_token": "Vb7Rt2Wq5Xn8Ys1Za4Pc6Md0",
+        "previous_expires_at": "2026-10-21T10:00:00Z",
+        "signing_secret": "sk_1",
+    }
+    api = MockApi(
+        json_reply(created), json_reply(rolled), json_reply(rolled), json_reply({"status": "ok"})
+    )
+    inboxjot = api.client()
+    body: CreateApiKeyOptions = {
+        "name": "Browser",
+        "permission": "tracking",
+        "allowed_events": ["signed_up"],
+    }
+
+    assert inboxjot.api_keys.create(body) == created
+    assert inboxjot.api_keys.roll("api_1", {"old_key_expires_in": "1h"}) == rolled
+    assert inboxjot.api_keys.roll("api_1") == rolled
+    assert inboxjot.api_keys.delete("api_1", idempotency_key="key_1") == {"status": "ok"}
+    assert read_body(api.requests[0]) == body
+    assert read_body(api.requests[1]) == {"old_key_expires_in": "1h"}
+    assert read_body(api.requests[2]) == {}
+    assert api.requests[3].headers["Idempotency-Key"] == "key_1"

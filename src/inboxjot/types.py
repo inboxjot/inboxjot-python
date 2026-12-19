@@ -2395,6 +2395,60 @@ class ApiKey(ApiKeyListItem):
     recent_requests: list[ApiKeyRecentRequest]
 
 
+class _CreateApiKeyRequired(TypedDict):
+    name: str
+
+
+class CreateApiKeyOptions(_CreateApiKeyRequired, total=False):
+    permission: ApiKeyPermission
+    scopes: list[ApiKeyScope]
+    allowed_events: list[str]
+    domain_id: str | None
+    expires_in: str
+    ip_allowlist: list[str]
+
+
+class CreateApiKeyResponse(TypedDict):
+    id: str
+    workspace_id: str
+    creator_id: str
+    name: str
+    prefix: str
+    short_token: str
+    long_token: str
+    status: ApiKeyStatus
+    permission: ApiKeyPermission
+    scopes: list[ApiKeyScope]
+    domain_id: str | None
+    ip_allowlist: list[str]
+    allowed_events: list[str]
+    signing_secret: str | None
+    expires_at: str | None
+    previous_short_token: str | None
+    previous_long_token: str | None
+    previous_expires_at: str | None
+    last_used_at: str | None
+    created_at: str
+    updated_at: str
+
+
+class RollApiKeyOptions(TypedDict, total=False):
+    old_key_expires_in: str
+
+
+class RollApiKeyResponse(TypedDict):
+    id: str
+    name: str
+    prefix: str
+    short_token: str
+    long_token: str
+    previous_expires_at: str | None
+    signing_secret: str | None
+
+
+DeleteApiKeyResponse = StatusOk
+
+
 class CreateContactImportUploadUrlOptions(TypedDict):
     content_type: str
     size: int
