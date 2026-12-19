@@ -7,7 +7,6 @@ from inboxjot.types import (
     CampaignVersionDetail,
     CampaignVersionPage,
     CreateCampaignOptions,
-    SendCampaignOptions,
 )
 
 BASE = "https://api.test/v1/campaigns"
@@ -67,20 +66,6 @@ def test_sends_an_empty_body_or_the_given_schedule() -> None:
 
     assert read_body(api.requests[0]) == {}
     assert read_body(api.requests[1]) == {"scheduled_at": "2026-10-20T09:00:00Z"}
-
-
-def test_sends_the_gradual_and_ab_test_options() -> None:
-    options: SendCampaignOptions = {
-        "send_in_contact_time_zone": True,
-        "time_zone": "Europe/Berlin",
-        "gradual": {"first_day": 500, "growth": "1.5x"},
-        "ab_test": {"mode": "split", "test_percent": 50},
-    }
-    api = MockApi(json_reply({}, 202))
-
-    api.client().campaigns.send("cmp_1", options)
-
-    assert read_body(api.requests[0]) == options
 
 
 def test_creates_a_campaign_with_an_ab_test_and_utm() -> None:

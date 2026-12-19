@@ -1,3 +1,4 @@
+import builtins
 from typing import TYPE_CHECKING
 
 from .types import ContactProperty
@@ -16,7 +17,7 @@ class ContactProperties:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[ContactProperty]:
+    ) -> builtins.list[ContactProperty]:
         return self._client.request(
             "GET",
             "/v1/contact-properties",
@@ -36,7 +37,7 @@ class AsyncContactProperties:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[ContactProperty]:
+    ) -> builtins.list[ContactProperty]:
         return await self._client.request(
             "GET",
             "/v1/contact-properties",

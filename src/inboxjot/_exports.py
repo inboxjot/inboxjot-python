@@ -1,3 +1,4 @@
+import builtins
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
@@ -21,7 +22,7 @@ class Exports:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[Export]:
+    ) -> builtins.list[Export]:
         return self._client.request(
             "GET",
             "/v1/exports",
@@ -74,7 +75,7 @@ class AsyncExports:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[Export]:
+    ) -> builtins.list[Export]:
         return await self._client.request(
             "GET",
             "/v1/exports",

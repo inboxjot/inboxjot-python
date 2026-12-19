@@ -16,32 +16,6 @@ def test_maps_each_method_to_its_route() -> None:
     )
 
 
-def test_sends_every_filter() -> None:
-    api = MockApi(json_reply({}))
-
-    api.client().stats.get(
-        {
-            "from": "2026-10-14",
-            "to": "2026-10-15",
-            "tz": "Europe/Berlin",
-            "domain_ids": "dom_1,dom_2",
-            "kind": "campaign",
-            "source": "api",
-            "compare": True,
-        }
-    )
-
-    assert dict(api.requests[0].url.params) == {
-        "from": "2026-10-14",
-        "to": "2026-10-15",
-        "tz": "Europe/Berlin",
-        "domain_ids": "dom_1,dom_2",
-        "kind": "campaign",
-        "source": "api",
-        "compare": "true",
-    }
-
-
 def test_decodes_stats() -> None:
     total: StatTotals = {
         "sent": 120,

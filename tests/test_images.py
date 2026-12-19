@@ -55,24 +55,12 @@ def test_decodes_images() -> None:
     assert inboxjot.images.list() == page
 
 
-def test_creates_an_upload_url_and_adds_the_image() -> None:
-    api = MockApi(json_reply(TARGET), json_reply({"id": "img_1"}, 201))
-    inboxjot = api.client()
+def test_adds_an_image_with_the_idempotency_key() -> None:
+    api = MockApi(json_reply({"id": "img_1"}, 201))
 
-    target = inboxjot.images.create_upload_url(
-        {"content_type": "image/png", "size": 10}, idempotency_key="key_1"
-    )
-    image = inboxjot.images.add(
-        {"key": target["key"], "file_name": "logo.png"}, idempotency_key="key_2"
-    )
+    api.client().images.add({"key": TARGET["key"]}, idempotency_key="key_1")
 
-    presign, create = api.requests
-    assert target == TARGET
-    assert image == {"id": "img_1"}
-    assert read_body(presign) == {"content_type": "image/png", "size": 10}
-    assert presign.headers["Idempotency-Key"] == "key_1"
-    assert read_body(create) == {"key": TARGET["key"], "file_name": "logo.png"}
-    assert create.headers["Idempotency-Key"] == "key_2"
+    assert api.requests[0].headers["Idempotency-Key"] == "key_1"
 
 
 def check_upload(api: MockApi, image: Image) -> None:

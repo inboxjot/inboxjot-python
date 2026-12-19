@@ -1,3 +1,4 @@
+import builtins
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
@@ -26,7 +27,7 @@ class ContactImports:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[ContactImport]:
+    ) -> builtins.list[ContactImport]:
         return self._client.request(
             "GET",
             "/v1/contact-imports",
@@ -96,7 +97,7 @@ class AsyncContactImports:
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
-    ) -> list[ContactImport]:
+    ) -> builtins.list[ContactImport]:
         return await self._client.request(
             "GET",
             "/v1/contact-imports",

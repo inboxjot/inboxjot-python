@@ -942,8 +942,7 @@ class WebhookDeliveryDetail(TypedDict):
     attempts: list[WebhookDeliveryAttempt]
 
 
-class ReplayWebhookDeliveryResponse(TypedDict):
-    delivery_id: str
+ReplayWebhookDeliveryResponse = SendWebhookTestResponse
 
 
 class Named(TypedDict):
@@ -1501,6 +1500,7 @@ class RuleReference(TypedDict):
 
 
 RuleValue = str | float | bool | list[str] | list[float] | RuleWindow | RuleReference
+ConditionValue = RuleValue
 
 
 class _RuleRequired(TypedDict):
@@ -1781,10 +1781,10 @@ class UpdateInboxOptions(_InboxFields, total=False):
 DeleteInboxResponse = StatusOk
 SendInboxTestResponse = StatusOk
 
-_InboundStatsRange = TypedDict("_InboundStatsRange", {"from": str, "to": str})
+_StatsRange = TypedDict("_StatsRange", {"from": str, "to": str})
 
 
-class InboundStatsOptions(_InboundStatsRange, total=False):
+class InboundStatsOptions(_StatsRange, total=False):
     tz: str
     inbox_id: str
     compare: bool
@@ -1808,7 +1808,7 @@ class InboundDailyStat(InboundStatTotals):
     day: str
 
 
-class InboundPreviousStats(_InboundStatsRange):
+class InboundPreviousStats(_StatsRange):
     stats: list[InboundDailyStat]
     total: InboundStatTotals
 
@@ -2379,24 +2379,12 @@ class ApiKeyRecentRequest(TypedDict):
     occurred_at: str
 
 
-class ApiKey(TypedDict):
-    id: str
-    name: str
-    prefix: str
-    short_token: str
-    created_at: str
-    last_used_at: str | None
-    status: ApiKeyStatus
-    permission: ApiKeyPermission
-    scopes: list[ApiKeyScope]
-    domain_id: str | None
+class ApiKey(ApiKeyListItem):
     ip_allowlist: list[str]
     allowed_events: list[str]
-    expires_at: str | None
     creator_name: str | None
     previous_short_token: str | None
     previous_expires_at: str | None
-    domain_name: str | None
     sent_last_30_days: int
     delivered_last_30_days: int
     bounced_last_30_days: int
@@ -2412,9 +2400,7 @@ class CreateContactImportUploadUrlOptions(TypedDict):
     size: int
 
 
-class ContactImportUploadTarget(TypedDict):
-    upload_url: str
-    key: str
+ContactImportUploadTarget = ImageUploadTarget
 
 
 class _CreateContactImportRequired(TypedDict):
@@ -2635,9 +2621,6 @@ class Log(_LogFields):
     response_body: str
     response_size: int
     ip_address: str
-
-
-_StatsRange = TypedDict("_StatsRange", {"from": str, "to": str})
 
 
 class GetStatsOptions(_StatsRange, total=False):
