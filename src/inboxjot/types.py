@@ -2343,8 +2343,6 @@ class ListApiKeysOptions(TypedDict, total=False):
 class ApiKeyListItem(TypedDict):
     id: str
     name: str
-    prefix: str
-    short_token: str
     created_at: str
     last_used_at: str | None
     status: ApiKeyStatus
@@ -2384,7 +2382,6 @@ class ApiKey(ApiKeyListItem):
     ip_allowlist: list[str]
     allowed_events: list[str]
     creator_name: str | None
-    previous_short_token: str | None
     previous_expires_at: str | None
     sent_last_30_days: int
     delivered_last_30_days: int
@@ -2414,9 +2411,7 @@ class CreateApiKeyResponse(TypedDict):
     workspace_id: str
     creator_id: str
     name: str
-    prefix: str
-    short_token: str
-    long_token: str
+    token: str
     status: ApiKeyStatus
     permission: ApiKeyPermission
     scopes: list[ApiKeyScope]
@@ -2425,8 +2420,6 @@ class CreateApiKeyResponse(TypedDict):
     allowed_events: list[str]
     signing_secret: str | None
     expires_at: str | None
-    previous_short_token: str | None
-    previous_long_token: str | None
     previous_expires_at: str | None
     last_used_at: str | None
     created_at: str
@@ -2440,9 +2433,7 @@ class RollApiKeyOptions(TypedDict, total=False):
 class RollApiKeyResponse(TypedDict):
     id: str
     name: str
-    prefix: str
-    short_token: str
-    long_token: str
+    token: str
     previous_expires_at: str | None
     signing_secret: str | None
 

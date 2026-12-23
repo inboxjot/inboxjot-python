@@ -362,13 +362,13 @@ page = inboxjot.api_keys.list({"query": "prod"})
 inboxjot.api_keys.get(page["data"][0]["id"])
 
 key = inboxjot.api_keys.create({"name": "Production", "permission": "sending"})
-print(f"{key['prefix']}_{key['short_token']}_{key['long_token']}")
+print(key["token"])
 rolled = inboxjot.api_keys.roll(key["id"], {"old_key_expires_in": "1h"})
-print(rolled["long_token"])
+print(rolled["token"])
 inboxjot.api_keys.delete(key["id"])
 ```
 
-`long_token` is the secret part of the key. Only the `create` and `roll` responses hold it, so store it at once.
+`token` is the full key. Only the `create` and `roll` responses hold it, so store it at once.
 
 ### Pagination
 
