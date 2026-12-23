@@ -234,7 +234,7 @@ inboxjot.segments.remove_members(segment["id"], {"contact_ids": ["ct_..."]})
 inboxjot.segments.delete(segment["id"])
 ```
 
-A dynamic segment takes `conditions`. A rule can hold a list value, and a group can hold other groups. Automations use the same `Conditions` type.
+A dynamic segment takes `conditions`. A rule can hold a list value, and a group can hold other groups. Automations use the wider `Conditions` type, which has more operators.
 
 ```python
 inboxjot.segments.create(

@@ -140,7 +140,7 @@ ContactPropertyType = Literal["text", "number", "boolean", "date", "choice"]
 LogOutcome = Literal["succeeded", "failed"]
 CallerKind = Literal["key", "app"]
 SuppressionSource = Literal["user", "api", "dashboard"]
-Operator = Literal[
+SegmentOperator = Literal[
     "is",
     "is_not",
     "contains",
@@ -167,6 +167,9 @@ Operator = Literal[
     "not_in",
     "at_least",
     "never",
+]
+Operator = Literal[
+    SegmentOperator,
     "happened",
     "not_happened",
     "opened",
@@ -175,7 +178,6 @@ Operator = Literal[
     "not_clicked",
 ]
 SegmentMatch = Match
-SegmentOperator = Operator
 
 ErrorName = Literal[
     "validation_error",
@@ -1516,8 +1518,24 @@ class Conditions(TypedDict):
 
 
 Condition = Conditions | Rule
-SegmentRule = Rule
-SegmentConditions = Conditions
+
+
+class _SegmentRuleRequired(TypedDict):
+    field: str
+    operator: SegmentOperator
+
+
+class SegmentRule(_SegmentRuleRequired, total=False):
+    value: RuleValue
+    filter: "SegmentConditions | None"
+
+
+class SegmentConditions(TypedDict):
+    match: Match
+    rules: "list[SegmentCondition]"
+
+
+SegmentCondition = SegmentConditions | SegmentRule
 
 
 class ListSegmentsOptions(TypedDict, total=False):
@@ -1557,18 +1575,18 @@ class _CreateSegmentRequired(TypedDict):
 class CreateSegmentOptions(_CreateSegmentRequired, total=False):
     alias: str | None
     description: str | None
-    conditions: Conditions | None
+    conditions: SegmentConditions | None
 
 
 class Segment(SegmentListItem):
-    conditions: Conditions | None
+    conditions: SegmentConditions | None
 
 
 class UpdateSegmentOptions(TypedDict, total=False):
     name: str | None
     alias: str | None
     description: str | None
-    conditions: Conditions | None
+    conditions: SegmentConditions | None
 
 
 DeleteSegmentResponse = StatusOk

@@ -1,7 +1,6 @@
 from helpers import MockApi, check_routes, json_reply, read_body
 
 from inboxjot.types import (
-    Conditions,
     CreateSegmentOptions,
     Segment,
     SegmentConditions,
@@ -45,7 +44,7 @@ def test_sends_remove_members_as_a_delete_with_a_json_body() -> None:
 
 
 def test_sends_nested_conditions() -> None:
-    conditions: Conditions = {
+    conditions: SegmentConditions = {
         "match": "all",
         "rules": [
             {"field": "property.plan", "operator": "in", "value": ["pro", "team"]},
@@ -62,7 +61,8 @@ def test_sends_nested_conditions() -> None:
                     },
                     {
                         "field": "event.purchase",
-                        "operator": "happened",
+                        "operator": "within",
+                        "value": "30d",
                         "filter": {
                             "match": "all",
                             "rules": [
@@ -78,8 +78,7 @@ def test_sends_nested_conditions() -> None:
             },
         ],
     }
-    legacy: SegmentConditions = conditions
-    segment: CreateSegmentOptions = {"name": "Buyers", "type": "dynamic", "conditions": legacy}
+    segment: CreateSegmentOptions = {"name": "Buyers", "type": "dynamic", "conditions": conditions}
     api = MockApi(json_reply({}, 201))
 
     api.client().segments.create(segment)
