@@ -397,7 +397,7 @@ inboxjot.emails.send(email, idempotency_key=f"welcome-{user.id}")
 | `timeout`         | Overrides the client timeout, in seconds.   |
 | `max_retries`     | Overrides the client retry count.           |
 
-`webhooks.rotate_secret`, `api_keys.create` and `api_keys.roll` return a secret, so they take no `idempotency_key`.
+`webhooks.create`, `webhooks.rotate_secret`, `api_keys.create` and `api_keys.roll` return a secret, so they take no `idempotency_key`.
 
 The client retries with exponential backoff, and it honors `Retry-After`. A `Retry-After` over 60 seconds raises the error with no retry:
 

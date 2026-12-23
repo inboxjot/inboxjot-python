@@ -90,6 +90,7 @@ def test_decodes_contacts() -> None:
         "last_name": None,
         "status": "subscribed",
         "language": "en",
+        "timezone": "Asia/Dhaka",
         "properties": {"plan": "pro", "seats": 3, "beta": True, "note": None},
         "segments": [{"id": "sg_1", "name": "Beta"}],
         "topics": [{"id": "tp_1", "name": "News", "status": None, "subscribed": False}],

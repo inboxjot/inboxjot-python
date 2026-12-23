@@ -62,15 +62,6 @@ def test_decodes_domains() -> None:
         "bounced_last_30_days": 0,
         "is_default": False,
         "receiving": {"host": "acme.dev", "mx": "mx.example.com", "shared_address": None},
-        "warmup": {
-            "enabled": False,
-            "started_on": None,
-            "day": None,
-            "limit": None,
-            "next_limit": None,
-            "sent_today": 0,
-            "full_volume_on": None,
-        },
     }
     page: DomainPage = {
         "data": [
@@ -84,6 +75,10 @@ def test_decodes_domains() -> None:
                 "open_tracking": False,
                 "click_tracking": False,
                 "sent_last_30_days": 0,
+                "receiving_enabled": True,
+                "receiving_host": "inbound.acme.dev",
+                "receiving_mx": "mx.example.com",
+                "receiving_status": "pending",
                 "verified_at": None,
                 "created_at": "2026-10-20T09:00:00Z",
             }

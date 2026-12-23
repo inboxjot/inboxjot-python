@@ -57,7 +57,6 @@ class Webhooks:
         self,
         webhook: CreateWebhookOptions,
         *,
-        idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> CreateWebhookResponse:
@@ -65,7 +64,6 @@ class Webhooks:
             "POST",
             "/v1/webhooks",
             webhook,
-            idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
         )
@@ -201,7 +199,6 @@ class AsyncWebhooks:
         self,
         webhook: CreateWebhookOptions,
         *,
-        idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> CreateWebhookResponse:
@@ -209,7 +206,6 @@ class AsyncWebhooks:
             "POST",
             "/v1/webhooks",
             webhook,
-            idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
         )

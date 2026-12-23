@@ -185,10 +185,12 @@ ErrorName = Literal[
     "internal_server_error",
     "bad_request",
     "user_not_verified",
+    "domain_not_verified",
     "rate_limit_exceeded",
     "conflict",
     "precondition_failed",
     "limit_exceeded",
+    "test_mode",
     "reauthentication_required",
     "invalid_idempotency_key",
     "concurrent_idempotent_requests",
@@ -379,6 +381,7 @@ class ContactFields(TypedDict, total=False):
     first_name: str | None
     last_name: str | None
     language: str | None
+    timezone: str | None
     notes: str | None
     properties: dict[str, ContactPropertyValue] | None
     segment_ids: list[str] | None
@@ -432,6 +435,7 @@ class Contact(TypedDict):
     first_name: str | None
     last_name: str | None
     language: str
+    timezone: str | None
     status: ContactStatus
     properties: dict[str, ContactPropertyValue]
     segments: list[SegmentRef]
@@ -1364,6 +1368,10 @@ class DomainListItem(TypedDict):
     open_tracking: bool
     click_tracking: bool
     sent_last_30_days: int
+    receiving_enabled: bool
+    receiving_host: str | None
+    receiving_mx: str | None
+    receiving_status: DomainStatus
     verified_at: str | None
     created_at: str
 
@@ -1387,16 +1395,6 @@ class DomainReceiving(TypedDict):
     host: str
     mx: str
     shared_address: str | None
-
-
-class DomainWarmup(TypedDict):
-    enabled: bool
-    started_on: str | None
-    day: int | None
-    limit: int | None
-    next_limit: int | None
-    sent_today: int
-    full_volume_on: str | None
 
 
 class Domain(TypedDict):
@@ -1427,7 +1425,6 @@ class Domain(TypedDict):
     bounced_last_30_days: int
     is_default: bool
     receiving: DomainReceiving
-    warmup: DomainWarmup
 
 
 DeleteDomainResponse = StatusOk
