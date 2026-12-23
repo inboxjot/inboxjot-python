@@ -295,6 +295,7 @@ inboxjot.messages.update(message["id"], {"add_tags": ["vip"], "remove_tags": ["b
 inboxjot.messages.tags({"search": "bil"})
 inboxjot.messages.timeline(message["id"])
 inboxjot.messages.release(message["id"])
+inboxjot.messages.retry(message["id"])
 inboxjot.messages.reply(message["id"], {"from": "support@acme.dev", "text": "Thanks, Riti."})
 
 note = inboxjot.messages.notes.create(message["id"], {"body": "Refund sent."})
@@ -500,7 +501,7 @@ src/inboxjot/_topics.py     topics.list, create, get, update, remove
 src/inboxjot/_brands.py     brands.list, create, get, update, remove
 src/inboxjot/_webhooks.py   webhooks.list, create, get, update, remove, get_secret, rotate_secret, send_test, verify, verify_webhook
 src/inboxjot/_inboxes.py    inboxes.list, create, get, update, delete, send_test, resend_forwarding_link, stats
-src/inboxjot/_messages.py   messages.list, get, update, release, reply, timeline, tags, raw, attachment, notes
+src/inboxjot/_messages.py   messages.list, get, update, release, retry, reply, timeline, tags, raw, attachment, notes
 src/inboxjot/_threads.py    threads.list, get
 src/inboxjot/_automations.py  automations.list, get, update_status
 src/inboxjot/_api_keys.py   api_keys.list, create, get, roll, delete

@@ -1824,6 +1824,7 @@ class ListMessagesOptions(TypedDict, total=False):
     inbox_id: str
     search: str
     tag: str
+    direction: SortDirection
     after: str | None
     before: str | None
     per_page: int

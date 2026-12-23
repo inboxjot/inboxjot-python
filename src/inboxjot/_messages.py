@@ -266,6 +266,22 @@ class Messages:
             max_retries=max_retries,
         )
 
+    def retry(
+        self,
+        message_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> InboundMessageDetail:
+        return self._client.request(
+            "POST",
+            f"{_message_path(message_id)}/retry",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     def reply(
         self,
         message_id: str,
@@ -420,6 +436,22 @@ class AsyncMessages:
         return await self._client.request(
             "POST",
             f"{_message_path(message_id)}/release",
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def retry(
+        self,
+        message_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> InboundMessageDetail:
+        return await self._client.request(
+            "POST",
+            f"{_message_path(message_id)}/retry",
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,

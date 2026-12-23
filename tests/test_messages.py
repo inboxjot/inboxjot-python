@@ -19,12 +19,15 @@ def test_maps_each_method_to_its_route() -> None:
     check_routes(
         [
             (
-                lambda i: i.messages.list({"status": "held,failed", "tag": "billing"}),
-                f"GET {BASE}?status=held%2Cfailed&tag=billing",
+                lambda i: i.messages.list(
+                    {"status": "held,failed", "tag": "billing", "direction": "asc"}
+                ),
+                f"GET {BASE}?status=held%2Cfailed&tag=billing&direction=asc",
             ),
             (lambda i: i.messages.get("msg_1"), f"GET {BASE}/msg_1"),
             (lambda i: i.messages.update("msg_1", {"add_tags": ["vip"]}), f"PATCH {BASE}/msg_1"),
             (lambda i: i.messages.release("msg_1"), f"POST {BASE}/msg_1/release"),
+            (lambda i: i.messages.retry("msg_1"), f"POST {BASE}/msg_1/retry"),
             (
                 lambda i: i.messages.reply("msg_1", {"from": "hi@acme.dev", "text": "Thanks"}),
                 f"POST {BASE}/msg_1/reply",
