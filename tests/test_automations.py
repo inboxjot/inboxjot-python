@@ -17,6 +17,9 @@ def test_maps_each_method_to_its_route() -> None:
                 lambda i: i.automations.update_status("aut_1", {"status": "on"}),
                 f"POST {BASE}/aut_1/status",
             ),
+            (lambda i: i.automations.create({"name": "Welcome"}), f"POST {BASE}"),
+            (lambda i: i.automations.update("aut_1", {"name": "Hello"}), f"PATCH {BASE}/aut_1"),
+            (lambda i: i.automations.delete("aut_1"), f"DELETE {BASE}/aut_1"),
         ]
     )
 
@@ -29,6 +32,32 @@ def test_sends_the_new_status_with_the_idempotency_key() -> None:
     request = api.requests[0]
     assert read_body(request) == {"status": "off"}
     assert request.headers["Idempotency-Key"] == "key_1"
+
+
+def test_sends_the_changes_with_if_match() -> None:
+    api = MockApi(json_reply({}))
+
+    api.client().automations.update(
+        "aut_1",
+        {
+            "steps": {
+                "s1": {"id": "s1", "type": "wait", "amount": 1, "unit": "days", "next": None}
+            },
+            "first_step_id": "s1",
+            "exit": None,
+            "exit_waiting_contacts": True,
+        },
+        if_match='"v1"',
+    )
+
+    request = api.requests[0]
+    assert read_body(request) == {
+        "steps": {"s1": {"id": "s1", "type": "wait", "amount": 1, "unit": "days", "next": None}},
+        "first_step_id": "s1",
+        "exit": None,
+        "exit_waiting_contacts": True,
+    }
+    assert request.headers["If-Match"] == '"v1"'
 
 
 def test_decodes_automations() -> None:
@@ -107,6 +136,7 @@ def test_decodes_automations() -> None:
             }
         },
         "problems": [{"step_id": "s1", "message": "Choose a template."}],
+        "etag": '"v1"',
     }
     page: AutomationPage = {
         "data": [

@@ -4,7 +4,10 @@ from urllib.parse import quote
 from .types import (
     AutomationDetail,
     AutomationPage,
+    CreateAutomationOptions,
+    DeleteAutomationResponse,
     ListAutomationsOptions,
+    UpdateAutomationOptions,
     UpdateAutomationStatusOptions,
 )
 
@@ -37,6 +40,23 @@ class Automations:
             max_retries=max_retries,
         )
 
+    def create(
+        self,
+        automation: CreateAutomationOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AutomationDetail:
+        return self._client.request(
+            "POST",
+            "/v1/automations",
+            automation,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     def get(
         self,
         automation_id: str,
@@ -47,6 +67,42 @@ class Automations:
     ) -> AutomationDetail:
         return self._client.request(
             "GET",
+            _automation_path(automation_id),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def update(
+        self,
+        automation_id: str,
+        automation: UpdateAutomationOptions,
+        *,
+        idempotency_key: str | None = None,
+        if_match: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AutomationDetail:
+        return self._client.request(
+            "PATCH",
+            _automation_path(automation_id),
+            automation,
+            idempotency_key=idempotency_key,
+            if_match=if_match,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    def delete(
+        self,
+        automation_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> DeleteAutomationResponse:
+        return self._client.request(
+            "DELETE",
             _automation_path(automation_id),
             idempotency_key=idempotency_key,
             timeout=timeout,
@@ -93,6 +149,23 @@ class AsyncAutomations:
             max_retries=max_retries,
         )
 
+    async def create(
+        self,
+        automation: CreateAutomationOptions,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AutomationDetail:
+        return await self._client.request(
+            "POST",
+            "/v1/automations",
+            automation,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
     async def get(
         self,
         automation_id: str,
@@ -103,6 +176,42 @@ class AsyncAutomations:
     ) -> AutomationDetail:
         return await self._client.request(
             "GET",
+            _automation_path(automation_id),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def update(
+        self,
+        automation_id: str,
+        automation: UpdateAutomationOptions,
+        *,
+        idempotency_key: str | None = None,
+        if_match: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> AutomationDetail:
+        return await self._client.request(
+            "PATCH",
+            _automation_path(automation_id),
+            automation,
+            idempotency_key=idempotency_key,
+            if_match=if_match,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+    async def delete(
+        self,
+        automation_id: str,
+        *,
+        idempotency_key: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> DeleteAutomationResponse:
+        return await self._client.request(
+            "DELETE",
             _automation_path(automation_id),
             idempotency_key=idempotency_key,
             timeout=timeout,

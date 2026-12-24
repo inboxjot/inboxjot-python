@@ -190,6 +190,7 @@ ErrorName = Literal[
     "domain_not_verified",
     "rate_limit_exceeded",
     "conflict",
+    "contacts_waiting",
     "precondition_failed",
     "limit_exceeded",
     "test_mode",
@@ -2342,6 +2343,34 @@ class AutomationDetail(Automation):
     segments: list[AutomationSegment]
     step_stats: dict[str, AutomationStepStats]
     problems: list[AutomationProblem]
+    etag: str
+
+
+class _CreateAutomationOptionsRequired(TypedDict):
+    name: str
+
+
+class CreateAutomationOptions(_CreateAutomationOptionsRequired, total=False):
+    description: str | None
+    trigger: AutomationTrigger | None
+    steps: dict[str, AutomationStep]
+    first_step_id: str | None
+    exit: AutomationExit | None
+    allow_reentry: bool
+
+
+class UpdateAutomationOptions(TypedDict, total=False):
+    name: str
+    description: str | None
+    trigger: AutomationTrigger | None
+    steps: dict[str, AutomationStep]
+    first_step_id: str | None
+    exit: AutomationExit | None
+    allow_reentry: bool
+    exit_waiting_contacts: bool
+
+
+DeleteAutomationResponse = StatusOk
 
 
 class UpdateAutomationStatusOptions(TypedDict):
