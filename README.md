@@ -351,6 +351,19 @@ page = inboxjot.suppressions.list({"reason": "manual", "query": "jane"})
 inboxjot.suppressions.delete(page["data"][0]["id"])
 ```
 
+### Blocked patterns
+
+```python
+pattern = inboxjot.blocked_patterns.create(
+    {"pattern": "*@example.com", "description": "Competitor"}
+)
+inboxjot.blocked_patterns.list({"query": "example"})
+inboxjot.blocked_patterns.update(pattern["id"], {"description": None})
+inboxjot.blocked_patterns.delete(pattern["id"])
+```
+
+`*` stands for any characters, or none. No email goes to an address that matches a pattern.
+
 ### Stats, logs and exports
 
 ```python
@@ -522,6 +535,7 @@ src/inboxjot/_exports.py    exports.list, create, get
 src/inboxjot/_logs.py       logs.list, get
 src/inboxjot/_stats.py      stats.get
 src/inboxjot/_suppressions.py  suppressions.list, create, delete
+src/inboxjot/_blocked_patterns.py  blocked_patterns.list, create, update, delete
 src/inboxjot/_webhook_deliveries.py  webhook_deliveries.list, get, replay
 src/inboxjot/_errors.py     InboxjotError, InboxjotConnectionError, WebhookVerificationError
 src/inboxjot/types.py       the request and response types

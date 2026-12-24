@@ -10,6 +10,7 @@ import httpx
 
 from ._api_keys import ApiKeys, AsyncApiKeys
 from ._automations import AsyncAutomations, Automations
+from ._blocked_patterns import AsyncBlockedPatterns, BlockedPatterns
 from ._brands import AsyncBrands, Brands
 from ._campaigns import AsyncCampaigns, Campaigns
 from ._contact_imports import AsyncContactImports, ContactImports
@@ -174,6 +175,7 @@ class Inboxjot(_BaseClient):
         self.logs = Logs(self)
         self.stats = Stats(self)
         self.suppressions = Suppressions(self)
+        self.blocked_patterns = BlockedPatterns(self)
         self.webhook_deliveries = WebhookDeliveries(self)
 
     def request(
@@ -282,6 +284,7 @@ class AsyncInboxjot(_BaseClient):
         self.logs = AsyncLogs(self)
         self.stats = AsyncStats(self)
         self.suppressions = AsyncSuppressions(self)
+        self.blocked_patterns = AsyncBlockedPatterns(self)
         self.webhook_deliveries = AsyncWebhookDeliveries(self)
 
     async def request(

@@ -52,7 +52,7 @@ DocumentVersionReason = Literal[
     "published",
 ]
 DocumentVersionEditorKind = Literal["user", "agent", "api"]
-TemplateSort = Literal["updated", "name"]
+TemplateSort = Literal["updated", "created", "name"]
 DomainStatus = Literal["not_started", "pending", "verified", "failed", "temporary_failure"]
 RecordKind = Literal["dkim", "return_path", "dmarc", "tracking_cname", "tracking_caa"]
 ConsentSource = Literal[
@@ -69,6 +69,7 @@ ConsentSource = Literal[
 ]
 SuppressionReason = Literal["bounce", "complaint", "manual"]
 SuppressionScope = Literal["all", "marketing"]
+BlockedPatternSort = Literal["created", "updated", "pattern"]
 TrackingStatus = Literal["not_started", "pending", "issuing", "verified", "failed"]
 ImageType = Literal["png", "jpeg", "gif"]
 ImageContentType = Literal["image/png", "image/jpeg", "image/gif"]
@@ -2799,3 +2800,38 @@ class CreateSuppressionsResponse(TypedDict):
 
 
 DeleteSuppressionResponse = StatusOk
+
+
+class ListBlockedPatternsOptions(TypedDict, total=False):
+    query: str
+    sort: BlockedPatternSort
+    direction: SortDirection
+    after: str | None
+    before: str | None
+    per_page: int
+
+
+class BlockedPattern(TypedDict):
+    id: str
+    pattern: str
+    description: str | None
+    creator_name: str | None
+    created_at: str
+    updated_at: str
+
+
+class BlockedPatternPage(TypedDict):
+    data: list[BlockedPattern]
+    next_cursor: str | None
+    prev_cursor: str | None
+
+
+class UpdateBlockedPatternOptions(TypedDict, total=False):
+    description: str | None
+
+
+class CreateBlockedPatternOptions(UpdateBlockedPatternOptions):
+    pattern: str
+
+
+DeleteBlockedPatternResponse = StatusOk
