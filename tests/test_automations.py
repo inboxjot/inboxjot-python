@@ -1,6 +1,6 @@
 from helpers import MockApi, check_routes, json_reply, read_body
 
-from inboxjot.types import AutomationDetail, AutomationPage
+from inboxjot.types import AutomationDetail, AutomationPage, UpdateAutomationOptions
 
 BASE = "https://api.test/v1/automations"
 
@@ -36,27 +36,16 @@ def test_sends_the_new_status_with_the_idempotency_key() -> None:
 
 def test_sends_the_changes_with_if_match() -> None:
     api = MockApi(json_reply({}))
-
-    api.client().automations.update(
-        "aut_1",
-        {
-            "steps": {
-                "s1": {"id": "s1", "type": "wait", "amount": 1, "unit": "days", "next": None}
-            },
-            "first_step_id": "s1",
-            "exit": None,
-            "exit_waiting_contacts": True,
-        },
-        if_match='"v1"',
-    )
-
-    request = api.requests[0]
-    assert read_body(request) == {
+    changes: UpdateAutomationOptions = {
         "steps": {"s1": {"id": "s1", "type": "wait", "amount": 1, "unit": "days", "next": None}},
-        "first_step_id": "s1",
         "exit": None,
         "exit_waiting_contacts": True,
     }
+
+    api.client().automations.update("aut_1", changes, if_match='"v1"')
+
+    request = api.requests[0]
+    assert read_body(request) == changes
     assert request.headers["If-Match"] == '"v1"'
 
 
